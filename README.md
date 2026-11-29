@@ -32,4 +32,4 @@ All lore lives in `lore.js` (placeholder until the real lore is written). See `L
 Procedural models are the fallback; GLB models plug in without code changes once listed in `assets/manifest.json`. Docs: `ASSET_PIPELINE.md` (architecture), `ASSET_SPEC.md` (requirements and prompts), `PILOT_PROMPTS.md` (first batch).
 
 ## Testing
-Open `index.html?selftest` for a scripted in-browser test (classes, loot, save round trip, combat, enemy-wall collision, hotkey typing guard, asset loader, animation mapping, model fallback, all 9 bosses, performance probe). It does not write your saves. Press F3 for a live FPS/draw-call overlay.
+Open `index.html?selftest` for a scripted in-browser test (classes, loot, save round trip, combat, enemy-wall collision, hotkey typing guard, asset loader, animation mapping, model fallback, all 9 bosses, performance probe). It does not write your saves. Press F3 for a live FPS/draw-call overlay. Optional: `sh tools/node-harness/run.sh` runs the game logic in Node with a fake Three.js (no rendering), see tools/node-harness/README.md.

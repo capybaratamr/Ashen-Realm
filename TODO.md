@@ -7,3 +7,4 @@
 - [ ] Lore: friend is writing it (lore.js stays placeholder until then)
 - [ ] Performance ideas not done: instanced props, LOD, per-region lazy asset loading, swept melee hitboxes
 - Old saves have no class and show the class screen once
+- Never run in a real browser yet. The Node harness proves logic and wiring only; a real playtest (visuals, feel, audio, performance) is still required

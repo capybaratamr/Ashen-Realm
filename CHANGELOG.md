@@ -42,3 +42,9 @@
 - The code-built test sword is now only a dev fixture (assets/dev/test_sword.glb); the manifest is empty, so no model is used in play
 - Fixes: hotkeys no longer fire while typing in text fields; enemies and bosses collide with walls and props; pack-alert aggro expires; distant idle enemies sleep and are hidden; changing graphics quality resizes the composer; favicon added (removes a console 404); `resize` handler no longer touches `post` before it is declared
 - Docs refreshed: README, ASSET_PIPELINE, ASSET_SPEC, PILOT_PROMPTS, REVIEW_PACKET, TODO. lore.js was not modified.
+## Hotfix round: boot crash + bugs found by executing the game logic
+- FIXED boot crash (browser error "Cannot set properties of undefined (setting 'scene')", main.js:26): a // comment in world.js swallowed `return world;`
+- FIXED Phase 4 spell bug: projectile/strike spells with no explicit count never fired, and 5 spells showed numbers instead of names (`n` was both name and count; count is now `count`)
+- FIXED death: dropped motes were instantly re-collected by the dying player
+- ADDED tools/node-harness (optional): runs the real game logic in Node with a fake Three.js; 19 self-test scenarios + 20 player-action scenarios, all passing. Does not test rendering, audio, real input, or real performance.
+- ADDED an all-27-spells check to the in-browser self-test

@@ -18,6 +18,17 @@ export async function runSelfTest(g) {
   saves.write = () => true; saves.auto = 1e9; guide.hide(); bosses.felled = () => { }; // never touch real saves; suppress the ending screen
 
   await t('classes: every kit loads and has a valid equip load', async () => { const tiers = []; for (const c of CLASSES) { classes.pick(c.id); recalc(p); ok(p.ownW.length >= 2 && p.ownS.length >= 1, c.id + ': empty kit'); ok(p.ownW.includes(p.wi), c.id + ': equipped weapon not owned'); ok(Number.isFinite(p.ratio) && p.tierName, c.id + ': bad equip load'); tiers.push(c.id + ':' + p.tierName); } classes.pick('wayfarer'); return tiers.join(' '); });
+  await t('magic: every spell has a name and actually casts its effect', async () => {
+    const { SPELLS, castSpell } = await import('./magic.js'); classes.pick('sorcerer'); ui.menu = false; p.pos.set(0, heightAt(0, 8), 8); const bad = [];
+    for (const s of SPELLS) {
+      if (typeof s.n !== 'string' || !s.n) { bad.push(s.id + ': name is ' + s.n); continue; }
+      respawnAll(w); w.delayed.length = 0; w.summons.splice(0).forEach(o => w.scene.remove(o.mesh)); g.projectiles.list.forEach(q => { q.life = 0; }); p.hp = p.maxHp - 10; const hp0 = p.hp, ab0 = p.absorb;
+      try { castSpell(p, w, s, 0); g.step(1 / 60); } catch (e) { bad.push(s.id + ' threw ' + e.message); continue; }
+      const live = g.projectiles.list.some(q => q.life > 0), eff = { proj: live, strike: w.delayed.length > 0, summon: w.summons.length > 0, heal: p.hp > hp0, ward: p.absorb > ab0 }[s.kind];
+      if (eff === false) bad.push(s.id + ' (' + s.kind + ') had no effect');
+    }
+    respawnAll(w); w.delayed.length = 0; w.summons.splice(0).forEach(o => w.scene.remove(o.mesh)); ok(!bad.length, bad.join('; ')); return SPELLS.length + ' spells cast';
+  });
   await t('loot: pools exclude owned and quest-reserved items', async () => { const pl = pool(p); ok(pl.length > 20, 'pool too small'); ok(!pl.some(c => RESERVED.includes(c)), 'reserved item leaked'); ok(!p.ownS.some(s => pl.includes('s:' + s)), 'owned spell in pool'); const m0 = p.motes; grant(p, w.ctx, 's:' + p.ownS[0]); ok(p.motes === m0 + 400, 'duplicate should give motes'); });
   await t('simulation: 180 frames in the castle without errors', async () => { ui.menu = false; frames(180); ok(Number.isFinite(p.pos.x + p.pos.y + p.pos.z + p.hp), 'player state is NaN'); });
   await t('save: snapshot -> apply round trip', async () => { const s = saves.snapshot(); p.motes += 77; p.wlvl = 5; saves.apply(JSON.parse(JSON.stringify(s))); ok(p.motes === s.motes && p.wlvl === s.wlvl, 'fields differ after apply'); ok(JSON.stringify(p.ownW) === JSON.stringify(s.ow) && p.cls === s.cls, 'class/ownership differ'); });
@@ -26,7 +37,7 @@ export async function runSelfTest(g) {
     respawnAll(w); const e = w.enemies.find(x => !x.isBoss); p.pos.set(0, heightAt(0, 30), 30); e.pos.set(0, heightAt(0, 44), 44); e.aggro = 80; e.s = 'chase';
     for (let i = 0; i < 240; i++) { g.step(1 / 60); p.hp = p.maxHp; p.pos.set(0, heightAt(0, 30), 30); } const r = Math.hypot(e.pos.x, e.pos.z); respawnAll(w); ok(r > 38.5, 'enemy reached radius ' + r.toFixed(1)); return 'enemy held at radius ' + r.toFixed(1);
   });
-  await t('hotkeys ignore typing in text fields', async () => { const ta = document.createElement('textarea'); document.body.appendChild(ta); ta.focus(); for (const code of ['KeyH', 'KeyM', 'KeyG', 'KeyN', 'KeyY', 'Enter']) ta.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); ta.remove(); ok(!guide.open && !ui.menu && !g.extras.mapOpen && !bosses.skip, 'a hotkey fired while typing'); });
+  await t('hotkeys ignore typing in text fields', async () => { bosses.skip = false; const ta = document.createElement('textarea'); document.body.appendChild(ta); ta.focus(); for (const code of ['KeyH', 'KeyM', 'KeyG', 'KeyN', 'KeyY', 'Enter']) ta.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); ta.remove(); ok(!guide.open && !ui.menu && !g.extras.mapOpen && !bosses.skip, 'a hotkey fired while typing'); });
   await t('assets: errors are contained and results are cached', async () => {
     const a = new Assets(), bad = await a.register('weapon:Missing', { url: 'assets/dev/does_not_exist.glb' }); ok(bad === null && a.errors.length === 1, 'a missing file should record exactly one error');
     const head = await fetch('assets/dev/test_sword.glb', { method: 'HEAD' }).catch(() => ({ ok: false })); if (!head.ok) return 'bad-URL path OK; test fixture not uploaded, cache check skipped';

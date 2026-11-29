@@ -62,7 +62,7 @@ export class Progress {
   update(dt) {
     const p = this.p, w = this.w; recalc(p);
     for (const b of w.beacons) { const lit = p.litBeacons.includes(b.name); b.flame.material.color.setHex(lit ? 0xffb347 : 0x445566); b.flame.scale.setScalar(lit ? 1 + Math.sin(performance.now() / 120 + b.x) * .15 : .7); }
-    if (p.lost && Math.hypot(p.pos.x - p.lost.x, p.pos.z - p.lost.z) < 1.8) { p.motes += p.lost.amt; this.ui.damage(p.pos.clone().add(new THREE.Vector3(0, 2, 0)), 'Motes recovered +' + p.lost.amt, '#ffd27a'); w.scene.remove(p.lost.mesh); p.lost = null; }
+    if (p.lost && !p.dead && Math.hypot(p.pos.x - p.lost.x, p.pos.z - p.lost.z) < 1.8) { /* not while dead: the body still lies on the spot for 2.5 s */ p.motes += p.lost.amt; this.ui.damage(p.pos.clone().add(new THREE.Vector3(0, 2, 0)), 'Motes recovered +' + p.lost.amt, '#ffd27a'); w.scene.remove(p.lost.mesh); p.lost = null; }
     if (regionAt(p.pos.x, p.pos.z).id === 'marsh' && p.onGround && p.pos.y < -.8) p.status.add('poison', 15 * dt); // marsh hazard
     let near = null; for (const b of w.beacons) if (Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 3.5) near = b;
     this.near = near; this.hint.style.display = near && !p.dead && !this.open ? 'block' : 'none'; if (near) this.hint.textContent = 'Press G to rest at the beacon';

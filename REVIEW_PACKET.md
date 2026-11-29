@@ -19,10 +19,18 @@ Import graph resolves. Cycles exist: world -> enemies -> world, and world -> ene
 ## Bugs found and fixed this round
 Typing in text fields triggered hotkeys; enemies/bosses ignored walls and props; pack-alert aggro never expired; all enemies updated every frame regardless of distance; quality change did not resize the composer; missing favicon (console 404); a latent temporal-dead-zone risk on `post` in the resize handler.
 
-## Verified (by me, in a sandbox without a browser)
-Syntax of every module; every named import resolves to an export; class/boss-drop data matches the item lists; GLB test fixture structure (re-parsed independently). 
+## Verified, and how
+1. Syntax of every module (node --check) and that every named import resolves to an export.
+2. **Logic executed in Node with a fake Three.js and fake DOM** (tools/node-harness, run with `sh tools/node-harness/run.sh`): the real game modules boot, run 120+ frames, and pass 19 scripted scenarios (all 8 class kits, all 27 spells cast, loot pools, save round trip, combat/status, enemy-vs-castle-wall collision, hotkey typing guard, asset loader error handling, clip-name mapping, ModelSlot attach/fallback, all 9 bosses engage -> telegraph -> die -> drop relic, performance probe) plus 20 player-action scenarios (roll, attack, guard, charged heavy, cast, flask, jump, weapon skill, weapon/spell cycling, mount, chest, beacon rest, leveling gate before/after the Kindling Stone, smith costs, parry + riposte, overweight no-roll, frost slow, fall damage, death + motes drop + respawn, New Game+, UI panels). Result at the time of writing: all pass.
+3. The GLB test fixture's structure (independent re-parse).
+
 ## NOT verified
-Everything else: rendering, gameplay, audio, combat feel, boss fights, performance, the self-test itself (written but never executed), GLB loading in a real browser, skinned-model playback, hand-socket alignment.
+This harness uses a FAKE Three.js: it proves the logic and wiring run without errors, but nothing about rendering, real WebGL, how anything looks, audio, real mouse/keyboard/pointer-lock behavior, real GLB loading, skinned-model playback, post-processing, or true performance (harness timings are meaningless). The game has still never been run in a real browser by me. The in-browser self-test (`?selftest`) is written but not run.
+
+## What running the logic found (all fixed)
+- Boot crash: a mid-line // comment I inserted in world.js swallowed `return world;`, so buildWorld returned undefined (browser error: "Cannot set properties of undefined (setting 'scene')" at main.js:26). A syntax check cannot detect this class of bug.
+- Phase 4 bug: spell objects used `n` for both the name and a projectile/strike count. Spells without a count (Arcane Dart, Prism Lance, Ember Orb, Stormcall Bolt, Soul Spear) never fired, and five spells (Shatterfrost Shards, Meteor Rain, Crushing Weight, Smiting Bolt, Heaven's Rain) had their names replaced by numbers. Count is now `count`.
+- Death: dropped motes were picked up again within a frame because the dead body still stood on the spot.
 
 ## Known limitations
 Melee uses an instant arc test, not swept hitboxes. Enemies have no pathfinding (they slide along obstacles). Performance unprofiled. The pause menu opens on pointer-lock loss (heuristic). Pointer-lock, audio autoplay and post-processing dynamic imports can fail silently on some browsers. Balance is untuned. The two CommonJS-style hazards I hit earlier (a // comment swallowing a closing brace) were caught only by syntax checks; please review long one-line methods in player.js and bosses.js.
