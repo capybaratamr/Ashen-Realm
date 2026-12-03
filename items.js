@@ -9,7 +9,8 @@ export const CAT = {
   whip: { speed: 1.1, rng: 1.7, arc: .5, poise: .5 }, twin: { speed: 1.2, rng: .9, arc: .3, poise: .7, multi: 2 },
   shield: { speed: .95, rng: .8, arc: .3, poise: 1.4, guard: .5 }, // guard: stamina cost mult + longer parry window
   bow: { speed: 1, rng: 1, arc: .3, poise: .5, ranged: 1 }, xbow: { speed: .8, rng: 1, arc: .3, poise: .8, ranged: 1 },
-  staff: { speed: 1, rng: .9, arc: .3, poise: .5, ranged: 1, type: 'magic' }, talisman: { speed: 1.1, rng: .8, arc: .3, poise: .5, ranged: 1, type: 'holy' }
+  staff: { speed: 1, rng: .9, arc: .3, poise: .5, ranged: 1, type: 'magic' }, talisman: { speed: 1.1, rng: .8, arc: .3, poise: .5, ranged: 1, type: 'holy' },
+  fist: { speed: 1.25, rng: .55, arc: .3, poise: .35 }
 };
 // [name, category, base dmg, scaling str,dex,int,fai,arc (0..1.2), skill, optional element]
 const W = [
@@ -25,7 +26,8 @@ const W = [
   ['Twinfang Blades', 'twin', 7, .2, .9, 0, 0, 0, 'flurry'], ['Dusk & Dawn Blades', 'twin', 8, .3, .8, 0, 0, .2, 'spin'],
   ['Lantern Buckler', 'shield', 6, .5, .3, 0, 0, 0, 'bulwark'], ['Bulwark Door', 'shield', 7, .9, 0, 0, 0, 0, 'bulwark'],
   ['Reedwood Bow', 'bow', 10, .2, .9, 0, 0, 0, 'volley'], ['Gearwork Crossbow', 'xbow', 14, .6, .6, 0, 0, 0, 'volley'],
-  ['Starwood Staff', 'staff', 8, 0, 0, 1.2, 0, 0, 'smite'], ["Saint's Talisman", 'talisman', 8, 0, 0, 0, 1.2, 0, 'smite']
+  ['Starwood Staff', 'staff', 8, 0, 0, 1.2, 0, 0, 'smite'], ["Saint's Talisman", 'talisman', 8, 0, 0, 0, 1.2, 0, 'smite'],
+  ['Bare Fists', 'fist', 4, .3, .2, 0, 0, 0, 'flurry']
 ];
 export const WEAPONS = W.map(([name, cat, base, s, d, i, f, a, skill, type]) => ({ name, cat, base, sc: { str: s, dex: d, int: i, fai: f, arc: a }, skill, ...CAT[cat], ...(type ? { type } : {}) }));
 // Smith infusions: change element/status and rescale (half the weapon's own scaling + the infusion's).

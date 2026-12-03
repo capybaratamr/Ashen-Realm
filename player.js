@@ -1,16 +1,17 @@
 // Player + orbit camera. State machine: free | roll | back | attack. Combat hit logic is inline for now (see TODO: move to combat.js).
 import * as THREE from 'three';
-import { heightAt, BOUND } from './world.js';
+import { heightAt, clampWorld } from './world.js';
 import { Status, applyHit, COLORS } from './combat.js';
 import { SPELL_BY_ID, castSpell } from './magic.js';
 import { buildKnight } from './models.js';
 import { ModelSlot } from './charmodel.js';
-import { respawnAll, dropMotes } from './progress.js';
+import { respawnAll, dropMotes, restoreAll } from './progress.js';
 import { WEAPONS, INFUSIONS, SKILLS, STAT0, weaponDamage } from './items.js';
 const K = {}, pressed = {};
 addEventListener('keydown', e => { if (!e.repeat) pressed[e.code] = true; K[e.code] = true; });
 addEventListener('keyup', e => K[e.code] = false);
-addEventListener('mousedown', e => { if (document.pointerLockElement) { pressed['Mouse' + e.button] = true; K['Mouse' + e.button] = true; } });
+addEventListener('blur', () => { for (const k in K) K[k] = false; }); // never leave keys stuck (e.g. Ctrl) when the window loses focus
+addEventListener('mousedown', e => { if (document.pointerLockElement || globalThis.__testInput) { pressed['Mouse' + e.button] = true; K['Mouse' + e.button] = true; } });
 addEventListener('mouseup', e => K['Mouse' + e.button] = false);
 addEventListener('contextmenu', e => e.preventDefault());
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -54,7 +55,7 @@ export class Player {
   constructor(scene) {
     this.pos = new THREE.Vector3(0, 0, 8); this.vel = new THREE.Vector3(); this.face = Math.PI; this.name = 'You'; this.isEnemy = false;
     this.hp = this.maxHp = 100; this.stam = this.maxStam = 100; this.regen = 0; this.poise = this.maxPoise = 35; this.poiseT = 0; this.res = {}; this.slow = 1;
-    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.armorIdx = 2; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
+    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.armorIdx = 2; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.water = false; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
     this.state = 'free'; this.t = 0; this.combo = 0; this.mv = null; this.hitDone = false; this.queued = false; this.gcd = 0; this.charge = 0;
     this.iframes = false; this.onGround = true; this.plunge = false; this.dir = new THREE.Vector3(); this.dead = false;
     const m = buildKnight(); this.mesh = m.group; this.body = m.body; this.arm = m.arm; this.blade = m.blade; this.shield = m.shield; this.legs = m.legs; this.cape = m.cape; this.torsoMat = m.torsoMat; scene.add(this.mesh); this.glb = new ModelSlot(this, 'player', [this.body, ...this.legs]); // NOTE: this.slot is the SPELL slot index
@@ -74,7 +75,7 @@ export class Player {
       const par = this.weaponParent(), y = this.handMount ? 0 : -.6; if (this.blade.parent !== par) { par.add(this.blade); this.blade.position.set(0, y, .75); }
       if (a && a.has(key)) { this.wm = a.instance(key).root; this.wm.position.set(0, y, .1); par.add(this.wm); }
     }
-    const hidden = this.glb.active && !this.handMount; this.blade.visible = !this.wm && this.def.cat !== 'shield' && !hidden; if (this.wm) this.wm.visible = !hidden;
+    const hidden = this.glb.active && !this.handMount; this.blade.visible = !this.wm && this.def.cat !== 'shield' && this.def.cat !== 'fist' && !hidden; if (this.wm) this.wm.visible = !hidden;
   }
   driveModel(dt) { // GLB character animation from the state machine (inert without a model)
     const s = this.glb; s.poll(this.ctx.assets); if (!s.active) return; s.update(dt);
@@ -91,7 +92,7 @@ export class Player {
     this.drinkK = k; this.state = 'drink'; this.t = 0; return true;
   }
   finishDrink() {
-    const k = this.drinkK; this.flask[k]--;
+    const k = this.drinkK; this.flask[k] = Math.max(0, this.flask[k] - 1);
     if (k === 0) { const h = Math.round(this.maxHp * .45); this.hp = Math.min(this.maxHp, this.hp + h); this.ctx.ui.damage(this.pos.clone().add(UPV), '+' + h, '#7ad13a'); }
     else { this.fp = Math.min(this.maxFp, this.fp + this.maxFp * .4); this.ctx.ui.damage(this.pos.clone().add(UPV), 'FP restored', '#6aa0ff'); }
     this.ctx.particles.burst(this.pos.clone().add(UPV), k ? 0x6aa0ff : 0xff6a6a, 18, 3); this.snd('heal'); this.state = 'free';
@@ -147,7 +148,7 @@ export class Player {
     this.hp -= d;
     if (this.hp <= 0 && !this.dead) {
       this.dead = true; const ui = this.ctx.ui; ui.msg(true); dropMotes(this);
-      setTimeout(() => { this.hp = this.maxHp; this.stam = this.maxStam; this.pos.copy(this.spawn); respawnAll(this.world); this.vel.set(0, 0, 0); this.dead = false; this.state = 'free'; this.status.reset(); ui.msg(false); }, 2500);
+      setTimeout(() => { restoreAll(this); this.pos.copy(this.spawn); respawnAll(this.world); this.vel.set(0, 0, 0); this.dead = false; this.state = 'free'; this.status.reset(); ui.msg(false); }, 2500);
     }
   }
   statusHurt(n, c) { this.takeDamage(n); this.ctx.ui.damage(this.pos.clone().add(UPV), n, '#' + c.toString(16).padStart(6, '0')); }
@@ -200,25 +201,26 @@ export class Player {
     if (this.state === 'free' || this.state === 'guard') {
       const g = this.state === 'guard', sp = !g && !this.mounted && K.ShiftLeft && moving && this.stam > 0 && this.onGround;
       if (sp) { sprinting = true; this.stam -= 12 * dt; this.regen = .8; }
-      const speed = (this.mounted ? 10 : g ? 2 : sp ? 7 : cam.target ? 3.6 : 4.2) * this.slow * this.spd;
+      const speed = (this.mounted ? 10 : g ? 2 : sp ? 7 : cam.target ? 3.6 : 4.2) * this.slow * this.spd * (this.water ? .85 : 1);
       if (moving) { vx = wd.x * speed; vz = wd.z * speed; } lockFace();
       if (g && !K.Mouse2) { this.state = 'free'; this.gcd = .3; }
       if (pressed.Space && this.onGround && !(this.noRoll && moving) && this.spend(moving ? 20 : 12)) {
         this.state = moving ? 'roll' : 'back'; this.t = 0; this.snd('roll'); this.dir.copy(moving ? wd : this.forward().negate()); if (moving) this.face = Math.atan2(wd.x, wd.z);
-      } else if (pressed.KeyF && this.onGround && this.spend(15)) { this.vel.y = this.mounted ? 11 : 8; this.onGround = false; }
+      } else if (pressed.KeyF && this.onGround && this.spend(15)) { this.vel.y = (this.mounted ? 11 : 8) * (this.water ? 1.1 : 1); this.onGround = false; }
       else if (pressed.KeyC && this.onGround && this.fp >= SKILLS[this.def.skill].fp && this.spend(10)) { const s = SKILLS[this.def.skill]; this.fp -= s.fp; this.begin({ ...s.mv, skill: 1 }); } // weapon skill
       else if (pressed.Mouse0) {
         const r = this.riposteTarget(world);
         if (r && this.spend(10)) { this.turn(r.pos.x, r.pos.z, 1); this.begin({ wind: .2, act: .15, rec: .5, amt: 50, poise: 0, range: 3, crit: 1.9, rip: r }); } // RIPOSTE on a parried enemy
+        else if ((K.ControlLeft || K.ControlRight) && !g && this.onGround && this.spend(32)) { this.state = 'charge'; this.t = 0; this.chargeKey = 'Mouse0'; } // Ctrl + Left click: charged strong attack (hold to charge)
         else if (!g && !this.onGround && this.vel.y < 2 && this.spend(15)) { this.plunge = true; this.vel.y = -22; }
         else if (!g && this.onGround && this.spend(15)) { this.combo = 0; this.begin(this.def.ranged ? RANGED : MV.l0); }
       } else if ((pressed.KeyV || pressed.KeyB) && !g && this.onGround && this.startDrink(pressed.KeyB ? 1 : 0)) {
       } else if (pressed.KeyT && !g && this.onGround && this.canCast()) { this.beginCast(); }
-      else if (pressed.KeyE && !g && this.onGround && this.spend(28)) { this.state = 'charge'; this.t = 0; }
+      else if (pressed.KeyE && !g && this.onGround && this.spend(28)) { this.state = 'charge'; this.t = 0; this.chargeKey = 'KeyE'; }
       else if (!g && K.Mouse2 && this.onGround && this.gcd <= 0) { this.state = 'guard'; this.t = 0; } // t<.3 = parry window
     } else if (this.state === 'charge') { // hold E to charge heavy, release to swing
       this.charge = Math.min(1, this.t); lockFace();
-      if (!K.KeyE) this.begin({ ...MV.heavy, wind: .1, amt: MV.heavy.amt * (1 + this.charge * .9), poise: MV.heavy.poise * (1 + this.charge) });
+      if (!K[this.chargeKey || 'KeyE']) this.begin(this.chargeKey === 'Mouse0' ? { ...MV.heavy, wind: .55 - Math.min(.4, this.charge * .45), amt: MV.heavy.amt * (1.15 + this.charge), poise: MV.heavy.poise * (1.2 + this.charge) } : { ...MV.heavy, wind: .1, amt: MV.heavy.amt * (1 + this.charge * .9), poise: MV.heavy.poise * (1 + this.charge) });
     } else if (this.state === 'drink') { if (moving) { vx = wd.x * 1.6; vz = wd.z * 1.6; } if (pressed.Space) this.state = 'free'; else if (this.t >= 1.1) this.finishDrink();
     } else if (this.state === 'cast') { this.castTick(dt, world, lockFace, fx);
     } else if (this.state === 'roll' || this.state === 'back') {
@@ -241,15 +243,15 @@ export class Player {
     // animation
     const a = this.state === 'attack' ? THREE.MathUtils.clamp((this.t - (this.mv.wind - .05)) / .25, 0, 1) : 0;
     this.arm.rotation.x = this.state === 'attack' ? -1.3 + a * 2.2 : this.state === 'charge' ? -1.6 : this.state === 'drink' ? -2.5 : -.3; this.arm.rotation.z = this.combo % 2 ? -.6 : 0;
-    this.shield.visible = this.state === 'guard'; this.mesh.rotation.z = this.state === 'stagger' ? .25 : 0;
+    this.shield.visible = this.state === 'guard'; this.mesh.rotation.z = this.fallAng || (this.state === 'stagger' ? .25 : 0);
     this.blade.material.emissive.setHex(this.state === 'charge' ? 0x884400 : 0);
 
-    const k = Math.min(1, dt * (this.onGround ? 14 : 3)); this.vel.x += (vx - this.vel.x) * k; this.vel.z += (vz - this.vel.z) * k; this.vel.y -= GRAV * this.gmul * dt; // gmul: the Astronomer bends gravity
+    const k = Math.min(1, dt * (this.onGround ? 14 : 3)); this.vel.x += (vx - this.vel.x) * k; this.vel.z += (vz - this.vel.z) * k; this.vel.y -= GRAV * this.gmul * (this.water ? .5 : 1) * dt; if (this.water && this.vel.y < -4) this.vel.y = -4; /* underwater: floaty, no hard falls */ // gmul: the Astronomer bends gravity
     const gx = heightAt(this.pos.x + .5, this.pos.z) - heightAt(this.pos.x - .5, this.pos.z), gz = heightAt(this.pos.x, this.pos.z + .5) - heightAt(this.pos.x, this.pos.z - .5);
     if (this.onGround && Math.hypot(gx, gz) > .85) { this.vel.x -= gx * 60 * dt; this.vel.z -= gz * 60 * dt; } // too steep: slide
     this.pos.addScaledVector(this.vel, dt);
     for (const o of world.colliders) { const dx = this.pos.x - o.x, dz = this.pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + .4; if (d < m && d > 1e-4) { this.pos.x = o.x + dx / d * m; this.pos.z = o.z + dz / d * m; } }
-    this.pos.x = THREE.MathUtils.clamp(this.pos.x, -BOUND, BOUND); this.pos.z = THREE.MathUtils.clamp(this.pos.z, -BOUND, BOUND);
+    clampWorld(this.pos);
     const gh = heightAt(this.pos.x, this.pos.z);
     if (this.pos.y <= gh) {
       if (!this.onGround) {

@@ -39,3 +39,9 @@ Melee uses an instant arc test, not swept hitboxes. Enemies have no pathfinding 
 - Are the module cycles acceptable or should a registry/service object replace direct imports?
 - Is per-instance material cloning (for hit flash) acceptable for ~45 skinned enemies, or should flash use a shader uniform / outline pass?
 - Is the logical-clip + ModelSlot design the right seam for skeletal characters, given procedural animation currently drives arm/legs?
+
+## Round 3 (expansion spec phases 1-4)
+Implemented: flask fix, intro cinematic, drowned dungeon tutorial, Ring Stayers (placeholder model, stationary AI, three weapon tempos, lootable bodies), bare fists, Ctrl charged attacks, underwater rules. Not started: phases 5-16 (see TODO.md).
+Verified in the Node harness (fake Three.js, no rendering): all 28 self-test scenarios and 21 action scenarios pass, including repeated deaths refilling flasks, the full cinematic -> dungeon -> kit -> fight -> loot -> exit flow, a grid-based reachability check that every dungeon room is connected and the complex is sealed, per-weapon windup timing (sword 39, axe 63, spear 48 frames), and Ctrl-charge damage/timing (light 16 @ frame 9, Ctrl tap 45 @ 34, Ctrl held 71 @ 55).
+Not verified: how the cinematic and dungeon LOOK (camera framing, lighting, fog, bubbles), real keyboard/mouse feel (Ctrl+click behavior varies by OS/browser), audio (muffle filter), performance in a real browser.
+Review points: (1) the dungeon adds ~170 wall colliders to the shared collider list that every entity checks (spatial partitioning is planned for the optimization phase); (2) selftest sets globalThis.__testInput so synthetic clicks work without pointer lock; (3) Intro is real-time scripted and pauses the world; (4) the old Castle/Orsolt flow still follows the dungeon until phases 9-12.

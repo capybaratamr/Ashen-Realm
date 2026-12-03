@@ -27,14 +27,16 @@ const LOOK = {
   'Cog Sentinel': { sc: 1.1, torso: [.9, 1, .6], glow: 0xffc040, weapon: 'sword', helm: 1, core: 1 },
   'Glass Wisp': { sc: .8, torso: [.5, .8, .35], glow: 0xcff8ff, weapon: 'claws', robe: 1, long: 1 },
   'Bell Acolyte': { sc: 1.1, torso: [.6, 1, .4], glow: 0xfff0b0, weapon: 'staff', robe: 1, hood: 1 },
-  'Lantern Stalker': { sc: 1, torso: [.6, .9, .4], glow: 0xffaa33, weapon: 'torch', hunch: .3, long: 1, horns: 1 }
+  'Lantern Stalker': { sc: 1, torso: [.6, .9, .4], glow: 0xffaa33, weapon: 'torch', hunch: .3, long: 1, horns: 1 },
+  'Ring Stayer': { sc: 1.05, torso: [.75, .9, .45], glow: 0xff2020, weapon: 'sword', mask: 1, gloves: 1 } // placeholder: black mask, red gloves (final model comes from Hunyuan3D)
 };
-export function buildEnemy(name, mat) { // mat is shared by body parts so the hit-flash tints the whole enemy
+export function buildEnemy(name, mat, opts = {}) { // mat is shared by body parts so the hit-flash tints the whole enemy
   const L = LOOK[name], g = new THREE.Group(), body = new THREE.Group(), acc = M(0x1c1c22), gl = new THREE.MeshBasicMaterial({ color: L.glow }), top = 1.35 + L.torso[1] / 2;
   g.add(body); g.scale.setScalar(L.sc); body.rotation.x = L.hunch || 0;
   const legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .2, .9, 0); if (!L.robe) box(.26, .9, .28, mat, 0, -.45, 0, l); g.add(l); return l; });
   box(...L.torso, mat, 0, 1.35, 0, body); ball(.26, mat, 0, top + .2, .05, body); box(.26, .06, .1, gl, 0, top + .22, .24, body); // torso, head, glowing eyes
   if (L.helm) box(.4, .3, .4, acc, 0, top + .27, .05, body);
+  if (L.mask) { box(.36, .34, .34, new THREE.MeshStandardMaterial({ color: 0x0a0a0c }), 0, top + .2, .06, body); box(.24, .05, .05, gl, 0, top + .22, .24, body); }
   if (L.horns) [-1, 1].forEach(s => { const h = new THREE.Mesh(new THREE.ConeGeometry(.07, .4, 5), acc); h.position.set(s * .2, top + .5, .05); h.rotation.z = -s * .4; body.add(h); });
   if (L.core) ball(.2, gl, 0, 1.4, .27, body);
   if (L.hood) { const h = new THREE.Mesh(new THREE.ConeGeometry(.35, .6, 6), acc); h.position.set(0, top + .45, 0); body.add(h); }
@@ -42,10 +44,14 @@ export function buildEnemy(name, mat) { // mat is shared by body parts so the hi
   if (L.shield) box(.1, .8, .6, acc, -.6, 1.3, .3, body);
   const al = L.long ? 1.1 : .7; box(.2, al, .2, mat, -.5, 1.7 - al / 2, 0, body);
   const arm = new THREE.Group(); arm.position.set(.55, 1.7, 0); box(.2, al, .2, mat, 0, -al / 2, 0, arm);
-  if (L.weapon === 'sword') box(.1, .1, 1.5, acc, 0, -.7, .8, arm);
-  else if (L.weapon === 'torch') { box(.12, .12, 1.3, acc, 0, -.7, .7, arm); ball(.22, gl, 0, -.7, 1.4, arm); }
-  else if (L.weapon === 'staff') { box(.08, .08, 1.8, acc, 0, -.7, .8, arm); ball(.18, gl, 0, -.7, 1.8, arm); }
+  const wp = opts.weapon || L.weapon;
+  if (wp === 'sword') box(.1, .1, 1.5, acc, 0, -.7, .8, arm);
+  else if (wp === 'axe') { box(.09, .09, 1.3, acc, 0, -.7, .7, arm); box(.1, .45, .4, acc, 0, -.7, 1.3, arm); }
+  else if (wp === 'spear') { box(.06, .06, 2.4, acc, 0, -.7, 1.1, arm); const tip = new THREE.Mesh(new THREE.ConeGeometry(.1, .4, 5), acc); tip.rotation.x = Math.PI / 2; tip.position.set(0, -.7, 2.45); arm.add(tip); }
+  else if (wp === 'torch') { box(.12, .12, 1.3, acc, 0, -.7, .7, arm); ball(.22, gl, 0, -.7, 1.4, arm); }
+  else if (wp === 'staff') { box(.08, .08, 1.8, acc, 0, -.7, .8, arm); ball(.18, gl, 0, -.7, 1.8, arm); }
   else [-1, 0, 1].forEach(i => box(.04, .04, .5, gl, i * .06, -al, .3, arm)); // claws
+  if (L.gloves) { const red = new THREE.MeshStandardMaterial({ color: 0xa01020 }); box(.26, .26, .26, red, 0, -al, 0, arm); box(.26, .26, .26, red, -.5, 1.7 - al, 0, body); }
   body.add(arm);
   return { group: g, arm, legs, body };
 }

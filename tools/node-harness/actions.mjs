@@ -5,7 +5,7 @@ const step = n => { for (let i = 0; i < n; i++) g.step(1 / 60); }, key = c => gl
 const mouse = (b, d) => globalThis.fire(d ? 'mousedown' : 'mouseup', { button: b }); let fails = 0;
 const T = async (name, fn) => { try { const r = await fn(); console.log('PASS', name, r || ''); } catch (e) { fails++; console.log('FAIL', name, '::', e.message, (e.stack || '').split('\n')[1] || ''); } };
 const eq = (a, b, m) => { if (a !== b) throw new Error(`${m || 'expected'} ${b}, got ${a}`); }, ok = (c, m) => { if (!c) throw new Error(m); };
-g.saves.write = () => true; g.guide.hide(); g.classes.pick('sorcerer'); g.ui.menu = false; globalThis.document.pointerLockElement = {}; p.pos.set(0, heightAt(0, 8), 8); step(30);
+g.saves.write = () => true; g.guide.hide(); g.classes.pick('sorcerer', true); g.ui.menu = false; globalThis.document.pointerLockElement = {}; p.pos.set(0, heightAt(0, 8), 8); step(30);
 const here = () => { p.pos.set(0, heightAt(0, 8), 8); p.vel.set(0, 0, 0); respawnAll(w); step(5); };
 await T('roll', () => { key('KeyW'); step(2); key('Space'); step(1); eq(p.state, 'roll'); up('KeyW'); step(50); eq(p.state, 'free'); });
 await T('light attack', () => { mouse(0, true); step(1); mouse(0, false); eq(p.state, 'attack'); step(80); eq(p.state, 'free'); });

@@ -3,24 +3,26 @@ import * as THREE from 'three';
 import { REGIONS, regionAt } from './regions.js';
 import { isTyping } from './util.js';
 import { INTRO as LORE } from './lore.js'; // story text lives in lore.js
-const CONTROLS = 'WASD move · Mouse camera · Shift sprint · Space roll/backstep · F jump\nLeft click attack/combo · E hold = charged heavy · Right click guard (raise just before a hit to parry, then left click = riposte)\nQ lock-on · R switch target · 1/2 weapon · C weapon skill\nT cast spell (hold for some) · Z next spell · M memorize spells\nV Crimson flask (heal) · B Cerulean flask (FP) · G rest at a beacon (armor, flasks, fast travel)\nY mount/dismount · N full map · G open chests / pull levers (hit suspicious walls) · P save/load · H help · K skip tutorial · Esc pause/settings';
+const CONTROLS = 'WASD move · Mouse camera · Shift sprint · Space roll/backstep · F jump\nLeft click attack/combo · E or Ctrl + hold Left click = charged heavy (slower, hits harder) · Right click guard (raise just before a hit to parry, then left click = riposte)\nQ lock-on · R switch target · 1/2 weapon · C weapon skill\nT cast spell (hold for some) · Z next spell · M memorize spells\nV Crimson flask (heal) · B Cerulean flask (FP) · G rest at a beacon (armor, flasks, fast travel)\nY mount/dismount · N full map · G open chests / pull levers (hit suspicious walls) · P save/load · H help · K skip tutorial · Esc pause/settings';
 const STEPS = [
-  { t: 'Move with W A S D and look around with the mouse.', done: g => g.moved > 6 },
-  { t: 'Hold SHIFT while moving to sprint. It drains stamina (the green bar).', done: g => g.seen.sprint },
+  { t: 'You wake in a flooded cell. The water slows you and softens your jumps. Move with W A S D and look with the mouse.', done: g => g.moved > 5 },
+  { t: 'Something in the wall looks loose. Walk up to the glowing stone and press G.', done: g => g.p.keyItems.includes('cell_key') },
+  { t: 'Go to the cell door and press G to unlock it.', done: g => g.p.opened.includes('cell') },
+  { t: 'The guards took your gear. Look for it in the room north of the corridor, and press G at the chests.', done: g => g.p.kitTaken },
+  { t: 'Hold SHIFT while moving to sprint. The green bar is stamina: sprinting, attacking and rolling spend it.', done: g => g.seen.sprint },
+  { t: 'Click the LEFT mouse button to attack. Click again quickly for a combo. (Ctrl + hold Left click: a slower charged strike that hits harder.)', done: g => g.seen.attack },
   { t: 'Press SPACE while moving to roll. You are invulnerable for part of the roll.', done: g => g.seen.roll },
-  { t: 'Click the LEFT mouse button to attack. Click again quickly for a combo.', done: g => g.seen.attack },
-  { t: 'Walk toward the Husk Soldier (to your right, east of spawn) and press Q to lock on.', done: g => g.seen.lock },
-  { t: 'Hold RIGHT mouse to guard. Raise it just BEFORE its swing lands to parry, then left-click to riposte!', done: g => g.seen.guard },
-  { t: 'Defeat the Husk Soldier. It raises its arm and glows red before striking: roll, guard or parry.', done: g => !g.w.enemies[0].alive },
-  { t: 'Press V to drink your Crimson Flask and heal.', done: g => g.seen.drink },
-  { t: 'Walk to the grey Beacon near spawn and press G to rest. There you change armor, upgrade flasks and fast travel.', done: g => g.p.litBeacons.includes('Hollow Beacon') },
-  { t: 'Press T to cast your equipped spell (Z swaps slots, M manages them). Staffs and talismans cast stronger; 1 and 2 swap weapons.', done: g => g.seen.cast },
-  { t: 'The gate is sealed. Enter the great hall to the north and defeat Orsolt, the Warden of the Hollow Gate.', done: g => g.p.bossesDown.includes('gate') }
+  { t: 'Ring Stayers guard the room ahead. Press Q to lock on to the nearest enemy.', done: g => g.seen.lock },
+  { t: 'Hold RIGHT mouse to guard. Raise it just before a strike lands to parry, then left-click to riposte!', done: g => g.seen.guard },
+  { t: 'Defeat the guards. Each raises its weapon and glows before striking: roll, guard or parry. They stay near their posts.', done: g => g.w.enemies.filter(e => e.dungeon).every(e => !e.alive) },
+  { t: 'Stand over a fallen guard and press G to loot them.', done: g => (g.p.looted || 0) > 0 },
+  { t: 'Press V to drink your Crimson Flask. The red bar is health; the blue bar is focus (FP, flask on B).', done: g => g.seen.drink },
+  { t: 'Climb the stairs at the end of the dungeon to escape.', done: g => g.p.dungeonDone }
 ];
 export class Guide {
   constructor(p, w, ui) {
     this.p = p; this.w = w; this.ui = ui; this.seen = {}; this.moved = 0; this.lx = p.pos.x; this.lz = p.pos.z; this.time = .3; this.it = 0; this.open = false; this.tc = new THREE.Color();
-    const mk = (css, tag = 'div') => { const e = document.createElement(tag); e.style.cssText = 'position:fixed;font-family:Georgia,serif;color:#e8dcc0;pointer-events:none;z-index:4;' + css; document.body.appendChild(e); return e; };
+    const mk = (css, tag = 'div') => { const e = document.createElement(tag); e.style.cssText = 'position:fixed;font-family:Georgia,serif;color:#e8dcc0;pointer-events:none;z-index:4;' + css; e.className = 'gui'; document.body.appendChild(e); return e; };
     this.info = mk('right:18px;top:16px;text-align:right;font-size:14px;text-shadow:0 0 4px #000;line-height:1.5;max-width:340px');
     this.prompt = mk('left:50%;bottom:130px;transform:translateX(-50%);text-align:center;font-size:20px;text-shadow:0 0 6px #000;background:#0008;padding:8px 18px;border:1px solid #ffffff22;max-width:70%');
     this.banner = mk('left:0;right:0;top:26%;text-align:center;font-size:44px;letter-spacing:4px;text-shadow:0 0 12px #000;opacity:0;transition:opacity 1s');
@@ -31,7 +33,7 @@ export class Guide {
     });
     let seenIntro = false; try { seenIntro = localStorage.getItem('ashenrealm.intro'); } catch { } if (!seenIntro) this.show(true);
   }
-  objective() { const n = this.p.litBeacons.length; if (!this.p.bossesDown.includes('gate')) return 'Escape Hollow Keep: defeat Orsolt, Warden of the Hollow Gate, in the great hall to the north.'; return this.p.tut < STEPS.length ? 'Learn the basics (follow the prompts at the bottom).' : n < 6 ? `Light every beacon: ${n}/6. Each land has one. Travel outward from the Hollow, fight its guardian (bosses felled ${this.p.bossesDown.length}/9), and rest at it with G.` : 'All six beacons are lit. The observatory gate far to the north is open: face the Fallen Astronomer.'; }
+  objective() { const n = this.p.litBeacons.length; if (!this.p.dungeonDone) return 'Escape the drowned dungeon beneath the castle.'; if (!this.p.bossesDown.includes('gate')) return 'Escape Hollow Keep: defeat Orsolt, Warden of the Hollow Gate, in the great hall to the north.'; return this.p.tut < STEPS.length ? 'Learn the basics (follow the prompts at the bottom).' : n < 6 ? `Light every beacon: ${n}/6. Each land has one. Travel outward from the Hollow, fight its guardian (bosses felled ${this.p.bossesDown.length}/9), and rest at it with G.` : 'All six beacons are lit. The observatory gate far to the north is open: face the Fallen Astronomer.'; }
   show(first) { this.open = true; this.ui.menu = true; document.exitPointerLock(); this.over.style.display = 'block'; this.over.innerHTML = `<h1 style="letter-spacing:6px">ASHEN REALM</h1><p>${LORE}</p><h3>Your goal</h3><p>${this.objective()}</p><h3>Controls</h3><pre style="font-family:inherit;white-space:pre-wrap">${CONTROLS}</pre><p><b>Press Enter${first ? '' : ' or H'} to ${first ? 'begin' : 'close'}, then click the game to capture the mouse.</b></p>`; }
   hide() { this.open = false; this.ui.menu = false; this.over.style.display = 'none'; try { localStorage.setItem('ashenrealm.intro', '1'); } catch { } }
   update(dt, rig) {
@@ -41,8 +43,8 @@ export class Guide {
     this.prompt.style.display = s ? 'block' : 'none'; if (s) this.prompt.innerHTML = `Tutorial ${st + 1}/${STEPS.length}<br>${s.t}<br><small style="opacity:.6">K skips the tutorial · H help</small>`;
     const R = regionAt(p.pos.x, p.pos.z);
     if (R !== this.reg) { this.reg = R; if (w.ctx.sound) w.ctx.sound.ambient(R.id); if (!p.discovered.includes(R.id)) p.discovered.push(R.id); this.banner.innerHTML = `${R.name}<div style="font-size:18px;letter-spacing:1px;margin-top:8px">${R.lore}</div>`; this.banner.style.opacity = 1; clearTimeout(this.bt); this.bt = setTimeout(() => this.banner.style.opacity = 0, 4000); }
-    this.time += dt / 480; const day = Math.sin(this.time * 6.283) * .5 + .5; // 8-minute day/night cycle
-    const dk = w.darkness ? .12 : 1; w.sun.intensity = (.15 + day) * dk; w.hemi.intensity = (.25 + day * .6) * dk; this.tc.set(R.sky).multiplyScalar((.2 + .8 * day) * dk);
+    this.time += dt / 480; const day = R.id === 'dungeon' ? .6 : Math.sin(this.time * 6.283) * .5 + .5; // 8-minute day/night cycle
+    const dk = R.id === 'dungeon' ? .55 : (w.darkness ? .12 : 1); w.sun.intensity = (.15 + day) * dk; w.hemi.intensity = (.25 + day * .6) * dk; this.tc.set(R.sky).multiplyScalar((.2 + .8 * day) * dk);
     const bg = w.scene.background; bg.lerp(this.tc, Math.min(1, dt * .8)); w.scene.fog.color.copy(bg); w.scene.fog.far += ((w.darkness ? 18 : R.fog) - w.scene.fog.far) * Math.min(1, dt * .8);
     if ((this.it -= dt) <= 0) { this.it = .25; this.info.innerHTML = `Ashmotes <b>${p.motes}</b>${p.keyItems.includes('kindling') ? ' · Level ' + p.level : ''}<br>Crimson Flask ${p.flask[0]}/${p.flaskMax[0]} (V) · Cerulean ${p.flask[1]}/${p.flaskMax[1]} (B)<br>Load ${Math.round(p.ratio * 100)}% ${p.tierName}<br><b>${R.name}</b><br><i>${this.objective()}</i>${p.lost ? '<br><span style="color:#ffd27a">Your lost motes glow where you fell.</span>' : ''}`; }
     const c = this.map.getContext('2d'), S = 150 / 380, X = x => (x + 190) * S, Z = z => (z + 190) * S; c.clearRect(0, 0, 150, 150);

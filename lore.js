@@ -56,3 +56,6 @@ export const CLASS_LORE = {
   dancer: { name: 'Dancer', desc: 'Twin blades and a whip. Relentless and hard to hit.' },
   wayfarer: { name: 'Wayfarer', desc: 'A balanced start: sword, crossbow, a ward and a mend. A good first pick.' }
 };
+
+// The castle's name (used in boss speeches and banners). Placeholder until the real lore is written.
+export const CASTLE_NAME = 'Hollow Keep';

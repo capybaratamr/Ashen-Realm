@@ -178,7 +178,7 @@ export class Bosses {
     respawnAll(w); this.over.style.display = 'none'; this.ui.menu = false; this.say('New Game+ ' + p.ng);
   }
   update(dt) {
-    const w = this.w, p = this.p; this.torch.position.set(p.pos.x, p.pos.y + 2.5, p.pos.z); this.torch.intensity = w.darkness ? 2.5 : 0;
+    const w = this.w, p = this.p; this.torch.position.set(p.pos.x, p.pos.y + 2.5, p.pos.z); this.torch.intensity = (w.darkness || w.lantern) ? 2.2 : 0;
     if (this.cine) this.tickCine(); else { const b = this.list.find(b => b.wantIntro); if (b) { b.wantIntro = false; this.startCine(b); } }
     const act = this.list.find(b => b.active); w.bossActive = !!act; this.bar.style.display = act ? 'block' : 'none'; if (act) { this.bn.textContent = act.name; this.bf.style.width = Math.max(0, act.hp / act.maxHp * 100) + '%'; }
     for (const q of this.pool) { if (q.life <= 0) continue; q.life -= dt; q.m.position.addScaledVector(q.vel, dt); if (Math.hypot(p.pos.x - q.m.position.x, p.pos.z - q.m.position.z) < 1 && Math.abs(p.pos.y + 1 - q.m.position.y) < 1.6) { p.receive(q.src, q.hit, w.ctx); q.life = 0; } if (q.life <= 0) q.m.visible = false; }

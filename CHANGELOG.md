@@ -48,3 +48,12 @@
 - FIXED death: dropped motes were instantly re-collected by the dying player
 - ADDED tools/node-harness (optional): runs the real game logic in Node with a fake Three.js; 19 self-test scenarios + 20 player-action scenarios, all passing. Does not test rendering, audio, real input, or real performance.
 - ADDED an all-27-spells check to the in-browser self-test
+## Expansion spec, phases 1-4 (+ Ctrl charged attacks, underwater tutorial)
+- Phase 2 FIX: flasks (and FP) now refill on respawn after death, through the same restoreAll() that pillar/beacon rests use; saved flask counts are clamped; drinking cannot go below 0 or above the max
+- Phase 3: intro cinematic after class selection (intro.js): walk to the castle, Ring Stayer knocks you out, fade, wake underwater. Plays once per save (introDone is saved); older saves skip it. The class kit is worn in the cinematic and then confiscated
+- Phase 4: the Drowned Dungeon (dungeon.js) and a 13-step interactive tutorial: loose stone -> key -> cell door -> find your gear (nothing is free) -> sprint/attack/roll/lock-on/guard -> fight Ring Stayers (sword, axe, spear) -> loot bodies (G) -> flask -> stairs
+- Ring Stayers (placeholder model: black mask, red gloves): hold their post, chase only within a leash, per-weapon tempo (axe slow and heavy, spear long reach with a lunge), leave lootable bodies
+- Bare Fists weapon (you start unarmed); generic G interactions (Extras) for dungeon objects and corpses
+- NEW: Ctrl + Left click = charged strong attack (tap = slower, ~2.8x damage; hold up to ~4.4x). E charge unchanged
+- NEW: underwater rules inside the dungeon: floaty jumps, slower walking, no fall damage, rising bubbles, muffled sound, teal fog
+- Tests: 28 self-test scenarios + 21 action scenarios in the Node harness (fake Three.js), all passing. Found and fixed by them: a cell door whose wall end-caps left only a 0.4 m gap

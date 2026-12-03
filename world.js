@@ -1,8 +1,9 @@
 // World: procedural terrain, tree/pillar colliders, and training-dummy enemies.
 import * as THREE from 'three';
 import { Enemy } from './enemies.js';
-import { REGIONS, regionAt, blend, ARENAS } from './regions.js';
+import { REGIONS, regionAt, blend, ARENAS, DUNGEON, inDungeon } from './regions.js';
 export function heightAt(x, z) {
+  if (inDungeon(x, z)) return 0; // flat floor
   const n = Math.sin(x*.05)*Math.cos(z*.045)*4 + Math.sin(x*.13+z*.11)*1.2 + Math.sin(x*.02+1)*Math.sin(z*.03)*8;
   return n * Math.min(1, Math.hypot(x, z) / 20) * blend(x, z).amp; // flat spawn area; each region has its own roughness
 }
@@ -40,4 +41,10 @@ export function buildWorld(scene) {
   }
   const anvil = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1, .8), new THREE.MeshStandardMaterial({ color: 0x333840 })); anvil.position.set(3, heightAt(3, 5) + .5, 5); scene.add(anvil); colliders.push({ x: 3, z: 5, r: .8 }); // smith
   const world = { colliders, enemies, smith: { x: 3, z: 5 }, sun, hemi }; world.update = dt => { const p = world.player; for (const e of enemies) { if (!p || e.isBoss) { e.update(dt, world); continue; } const far = Math.hypot(e.pos.x - p.pos.x, e.pos.z - p.pos.z) > 140; if (e.alive) e.mesh.visible = !far; if (far && e.s === 'idle') continue; e.update(dt, world); } }; /* distant idle enemies sleep and are not drawn */ return world;
+}
+
+// Keeps an entity inside the walkable world: the overworld box, or the dungeon box when it is inside the dungeon.
+export function clampWorld(pos) {
+  if (inDungeon(pos.x, pos.z)) { pos.x = Math.max(DUNGEON.x - DUNGEON.hx + 1, Math.min(DUNGEON.x + DUNGEON.hx - 1, pos.x)); pos.z = Math.max(DUNGEON.z - DUNGEON.hz + 1, Math.min(DUNGEON.z + DUNGEON.hz - 1, pos.z)); }
+  else { pos.x = Math.max(-BOUND, Math.min(BOUND, pos.x)); pos.z = Math.max(-BOUND, Math.min(BOUND, pos.z)); }
 }

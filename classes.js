@@ -25,10 +25,13 @@ export class ClassSelect { // shown on a new game (after the intro) and for old 
     const st = s => Object.entries(s).map(([k, v]) => `${k.toUpperCase()} ${v}`).join(' · ');
     this.el.innerHTML = `<h1 style="letter-spacing:5px;text-align:center">CHOOSE YOUR CLASS</h1><p style="text-align:center;opacity:.7">You begin with only your class's weapons and spells. Everything else must be found in the world.</p><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px">${CLASSES.map(c => `<button data-id="${c.id}" style="text-align:left;background:#141a28;color:#e8dcc0;border:1px solid #ffffff33;padding:12px;cursor:pointer;font-family:inherit;font-size:14px;line-height:1.5"><b style="font-size:20px">${c.name}</b><br>${c.desc}<br><small>${st(c.stats)}</small><br><b>Weapons:</b> ${c.weapons.join(', ')}<br><b>Spells:</b> ${c.spells.map(s => SPELL_BY_ID[s].n).join(', ')}</button>`).join('')}</div>`;
   }
-  pick(id) {
+  pick(id, quick = false) { // quick=true (tests/old flows) gives the kit immediately and skips the opening
     const c = CLASSES.find(x => x.id === id), p = this.p; if (!c) return;
-    p.cls = id; p.stats = { ...c.stats }; p.ownW = c.weapons.map(wIndex); p.ownS = [...c.spells]; p.wi = p.ownW[0]; p.wlvl = 0; p.inf = 0; p.level = 1; p.armorIdx = c.armor;
-    p.slots = [...c.spells, null, null, null, null, null, null].slice(0, 6); p.slot = 0; p.blade.scale.z = p.def.rng; p.blade.visible = p.def.cat !== 'shield'; p.hp = p.fp = p.stam = 1e9; // recalc clamps these to the new maximums
+    p.cls = id; p.stats = { ...c.stats }; p.ownS = [...c.spells]; p.wlvl = 0; p.inf = 0; p.level = 1; p.kit = { weapons: c.weapons.map(wIndex), armor: c.armor };
+    p.slots = [...c.spells, null, null, null, null, null, null].slice(0, 6); p.slot = 0;
+    if (quick) { giveKit(p); p.introDone = p.dungeonDone = true; p.tut = 999; } else { p.ownW = [...p.kit.weapons]; p.wi = p.ownW[0]; p.armorIdx = c.armor; p.introDone = false; p.dungeonDone = false; p.kitTaken = false; p.tut = 0; } // the cinematic wears the kit, then the guards take it
+    p.blade.scale.z = p.def.rng; p.hp = p.fp = p.stam = 1e9; // recalc clamps these to the new maximums
     this.open = false; this.ui.menu = false; this.el.style.display = 'none'; this.saves.save(this.saves.slot, true);
   }
 }
+export function giveKit(p) { p.ownW = [...p.kit.weapons]; p.wi = p.ownW[0]; p.armorIdx = p.kit.armor; p.kitTaken = true; p.blade.scale.z = p.def.rng; }

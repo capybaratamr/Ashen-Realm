@@ -40,6 +40,7 @@ export class Extras {
   chest(id, x, z, amt) { const y = heightAt(x, z), t = { k: 'chest', id, x, z, amt, open: this.p.opened.includes(id) }; this.box(1.2, .7, .8, 0x6a4a2a, x, y + .35, z); t.lid = this.box(1.2, .25, .8, 0xc8a24a, x, y + .82, z); if (t.open) t.lid.rotation.x = -1.1; this.things.push(t); }
   use(t) {
     const p = this.p, say = (s, c) => this.ui.damage(p.pos.clone().add(UP), s, c);
+    if (t.k === 'act') { t.action(); return; } if (t.k === 'corpse') { t.e.loot(p, this.w.ctx); return; }
     if (t.k === 'chest') { t.open = true; t.lid.rotation.x = -1.1; p.opened.push(t.id); p.motes += t.amt; say('+' + t.amt + ' motes', '#ffd27a'); chestItem(p, this.w.ctx); if (t.id.endsWith('-h') && p.flaskMax[0] < 8) { p.flaskMax[0]++; p.flask[0]++; say('Golden Seed: +1 Crimson Flask charge', '#ffe9a0'); } }
     else if (t.k === 'lever' && !this.gate.open) { this.gate.open = true; this.gate.sink = true; p.opened.push('gate'); for (const c of this.gate.cols) { const i = this.w.colliders.indexOf(c); if (i >= 0) this.w.colliders.splice(i, 1); } say('A distant gate grinds open', '#9fe8ff'); }
   }
@@ -54,18 +55,19 @@ export class Extras {
     c.textAlign = 'left'; c.fillText('N to close · ☠ boss · gold = lit beacon · north is up', 10, 548);
   }
   update(dt) {
-    const p = this.p, w = this.w, R = regionAt(p.pos.x, p.pos.z), type = R.id === 'marsh' || R.id === 'forest' ? 'rain' : R.id === 'monastery' ? 'snow' : R.id === 'glass' ? null : 'ash';
+    const p = this.p, w = this.w, R = regionAt(p.pos.x, p.pos.z), type = R.id === 'marsh' || R.id === 'forest' ? 'rain' : R.id === 'monastery' ? 'snow' : R.id === 'glass' ? null : R.id === 'dungeon' ? 'bubbles' : 'ash';
     this.wpts.visible = !!type; // weather: rain (marsh, forest), snow (monastery), ash (hollow, clock), none in the desert
     if (type) {
-      const v = { rain: 22, snow: 2.5, ash: 1.2 }[type]; this.wmat.color.setHex({ rain: 0x9ab8d8, snow: 0xffffff, ash: 0x999999 }[type]); this.wmat.size = type === 'rain' ? .07 : .16;
+      const v = { rain: 22, snow: 2.5, ash: 1.2, bubbles: -2.2 }[type]; this.wmat.color.setHex({ rain: 0x9ab8d8, snow: 0xffffff, ash: 0x999999, bubbles: 0x9fe8ff }[type]); this.wmat.size = type === 'rain' ? .07 : .16;
       for (let i = 0; i < this.wp.length; i += 3) {
         this.wp[i + 1] -= v * dt; if (type !== 'rain') this.wp[i] += Math.sin(this.wp[i + 1] * .8 + i) * dt * .6;
-        if (this.wp[i + 1] < p.pos.y - 3 || Math.abs(this.wp[i] - p.pos.x) > 26 || Math.abs(this.wp[i + 2] - p.pos.z) > 26) { this.wp[i] = p.pos.x + (Math.random() - .5) * 50; this.wp[i + 1] = p.pos.y + 10 + Math.random() * 10; this.wp[i + 2] = p.pos.z + (Math.random() - .5) * 50; }
+        if ((type === 'bubbles' ? this.wp[i + 1] > p.pos.y + 8 : this.wp[i + 1] < p.pos.y - 3) || Math.abs(this.wp[i] - p.pos.x) > 26 || Math.abs(this.wp[i + 2] - p.pos.z) > 26) { this.wp[i] = p.pos.x + (Math.random() - .5) * 50; this.wp[i + 1] = type === 'bubbles' ? p.pos.y - 1 + Math.random() * 3 : p.pos.y + 10 + Math.random() * 10; this.wp[i + 2] = p.pos.z + (Math.random() - .5) * 50; }
       }
       this.wpts.geometry.attributes.position.needsUpdate = true;
     }
-    let near = null, bd = 2.6; for (const t of this.things) { if (t.k === 'wall') continue; const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z); if (d < bd && !(t.k === 'chest' && t.open) && !(t.k === 'lever' && this.gate.open)) { bd = d; near = t; } }
-    this.near = near; this.hint.style.display = near && !this.prog.near && !p.dead && !this.ui.menu ? 'block' : 'none'; if (near) this.hint.textContent = near.k === 'chest' ? 'Press G to open the chest' : 'Press G to pull the lever';
+    let near = null, bd = 2.6; for (const t of this.things) { if (t.k === 'wall') continue; const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z); if (t.k === 'act' ? !t.enabled() : ((t.k === 'chest' && t.open) || (t.k === 'lever' && this.gate.open))) continue; if (d < Math.min(bd, t.r || 2.6)) { bd = d; near = t; } }
+    if (!near) for (const e of w.enemies) if (e.corpse && !e.looted && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.6) { near = { k: 'corpse', e }; break; }
+    this.near = near; this.hint.style.display = near && !this.prog.near && !p.dead && !this.ui.menu ? 'block' : 'none'; if (near) this.hint.textContent = near.k === 'act' ? near.prompt() : near.k === 'corpse' ? 'Press G to loot' : near.k === 'chest' ? 'Press G to open the chest' : 'Press G to pull the lever';
     for (const t of this.things) if (t.k === 'wall' && !t.gone && p.state === 'attack' && Math.hypot(p.pos.x - t.x, p.pos.z - t.z) < 4.2) { t.gone = true; w.scene.remove(t.mesh); w.colliders.splice(w.colliders.indexOf(t.col), 1); p.opened.push(t.id); this.ui.damage(p.pos.clone().add(UP), 'The wall was an illusion', '#9fe8ff'); }
     if (this.gate.sink && this.gate.mesh.position.y > this.gy - 3) this.gate.mesh.position.y -= 2 * dt;
     if (w.bossActive) p.mounted = false; this.mount.visible = p.mounted; p.legs.forEach(l => l.visible = !p.mounted);

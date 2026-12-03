@@ -6,6 +6,7 @@ const stub = () => new Proxy(function () { }, {
 const L = {}; globalThis.addEventListener = (t, f) => { (L[t] ||= []).push(f); }; globalThis.dispatchEvent = e => { for (const f of L[e.type] || []) f(e); return true; };
 globalThis.fire = (type, props = {}) => globalThis.dispatchEvent({ type, target: { tagName: 'BODY' }, preventDefault() { }, ...props });
 globalThis.KeyboardEvent = class { constructor(type, o = {}) { this.type = type; Object.assign(this, o); this.target = o.target || { tagName: 'BODY' }; } preventDefault() { } };
+globalThis.MouseEvent = class { constructor(type, o = {}) { this.type = type; Object.assign(this, o); this.target = o.target || { tagName: 'BODY' }; } preventDefault() { } };
 globalThis.Event = class { constructor(type) { this.type = type; } };
 globalThis.window = globalThis; globalThis.innerWidth = 1280; globalThis.innerHeight = 720; globalThis.devicePixelRatio = 1; globalThis.location = { search: '' };
 const doc = stub(); doc.pointerLockElement = null; globalThis.document = doc;

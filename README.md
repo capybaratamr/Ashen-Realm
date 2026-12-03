@@ -13,17 +13,17 @@ Online: your GitHub Pages URL. Locally: `python3 -m http.server 8000` in this fo
 | F | jump | T (hold) / Z / M | cast / next spell slot / manage spells |
 | Left click | light attack, combo, plunge (air), riposte | V / B | Crimson / Cerulean flask |
 | Right click | guard (just before a hit = parry) | G | rest at beacon / open chest / pull lever |
-| E (hold) | charged heavy | X / U | infuse / upgrade at the anvil |
+| E (hold) or Ctrl + hold Left click | charged strike (slower, hits harder) | X / U | infuse / upgrade at the anvil |
 | Y | mount | N | full map |
 | P | save / load | H | help and lore | 
 | K | skip tutorial | Esc | pause + settings |
 | Enter | skip boss cinematic | F3 | performance overlay |
 
 ## What is in it
-Hollow Keep (castle start) with a tutorial and the first boss, Orsolt, who drops the Kindling Stone that unlocks leveling. 8 starting classes. Weapons and spells are found (chests, bosses, enemy drops). 27 weapons, 27 spells, 6 regions, 9 enemy types, 9 bosses, flasks, motes, beacons, equip-load tiers, 5 save slots, weather, day/night, minimap and map, synthesized audio, settings with post-processing, New Game+.
+A new opening: pick a class, watch the intro cinematic (a Ring Stayer knocks you out), then wake in the flooded Drowned Dungeon, find your gear, fight your way past Ring Stayers, loot them and climb out. Then Hollow Keep and its first boss, Orsolt, who drops the Kindling Stone that unlocks leveling (to be replaced by Pargillion in the expansion). 8 starting classes. Weapons and spells are found (chests, bosses, enemy drops). 27 weapons, 27 spells, 6 regions, 9 enemy types, 9 bosses, flasks, motes, beacons, equip-load tiers, 5 save slots, weather, day/night, minimap and map, synthesized audio, settings with post-processing, New Game+.
 
 ## Layout
-`main.js` wiring and loop | `player.js` | `combat.js` | `enemies.js` `bosses.js` | `magic.js` `items.js` `loot.js` `classes.js` | `progress.js` | `world.js` `regions.js` `castle.js` `extras.js` | `guide.js` `ui.js` `settings.js` `debug.js` | `save.js` `audio.js` | `models.js` (procedural models) `assets.js` `charmodel.js` (GLB pipeline) | `lore.js` (all story text) | `selftest.js`.
+`main.js` wiring and loop | `player.js` | `intro.js` `dungeon.js` | `combat.js` | `enemies.js` `bosses.js` | `magic.js` `items.js` `loot.js` `classes.js` | `progress.js` | `world.js` `regions.js` `castle.js` `extras.js` | `guide.js` `ui.js` `settings.js` `debug.js` | `save.js` `audio.js` | `models.js` (procedural models) `assets.js` `charmodel.js` (GLB pipeline) | `lore.js` (all story text) | `selftest.js`.
 
 ## Story text
 All lore lives in `lore.js` (placeholder until the real lore is written). See `LORE_FOR_FRIEND.md`.

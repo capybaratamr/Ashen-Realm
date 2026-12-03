@@ -62,3 +62,6 @@ For each asset send: the GLB, a one-line note of intended height in meters, the 
 
 ## Pilot status
 No production model exists. A code-built test sword is kept only as a loader test fixture (`assets/dev/test_sword.glb`, not listed in the manifest, not used in the game). All three pilot assets (`player`, `enemy:Husk Soldier`, `weapon:Ashbrand Sword`) need the 3D AI. Manifest format and clip-name overrides: see ASSET_PIPELINE.md.
+
+## Expansion additions (Ring Stayers)
+Ring Stayer models: dark medieval soldier, **black mask over the whole face, distinctive red gloves**, mixed armor and clothing. Deliver three full models with the weapon in the hand, keys `enemy:Ring Stayer (Sword)`, `enemy:Ring Stayer (Axe)`, `enemy:Ring Stayer (Spear)`. Clips: Idle, Walk, Windup, Strike, Recover, Stagger, Die (names exact; see ASSET_PIPELINE.md). Height about 1.9 m, origin at the feet, facing +Z. The game currently uses a placeholder body for them.

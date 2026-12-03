@@ -17,9 +17,9 @@ export async function runSelfTest(g) {
   const ok = (c, m) => { if (!c) throw new Error(m); }, frames = n => { for (let i = 0; i < n; i++) g.step(1 / 60); };
   saves.write = () => true; saves.auto = 1e9; guide.hide(); bosses.felled = () => { }; // never touch real saves; suppress the ending screen
 
-  await t('classes: every kit loads and has a valid equip load', async () => { const tiers = []; for (const c of CLASSES) { classes.pick(c.id); recalc(p); ok(p.ownW.length >= 2 && p.ownS.length >= 1, c.id + ': empty kit'); ok(p.ownW.includes(p.wi), c.id + ': equipped weapon not owned'); ok(Number.isFinite(p.ratio) && p.tierName, c.id + ': bad equip load'); tiers.push(c.id + ':' + p.tierName); } classes.pick('wayfarer'); return tiers.join(' '); });
+  await t('classes: every kit loads and has a valid equip load', async () => { const tiers = []; for (const c of CLASSES) { classes.pick(c.id, true); recalc(p); ok(p.ownW.length >= 2 && p.ownS.length >= 1, c.id + ': empty kit'); ok(p.ownW.includes(p.wi), c.id + ': equipped weapon not owned'); ok(Number.isFinite(p.ratio) && p.tierName, c.id + ': bad equip load'); tiers.push(c.id + ':' + p.tierName); } classes.pick('wayfarer', true); return tiers.join(' '); });
   await t('magic: every spell has a name and actually casts its effect', async () => {
-    const { SPELLS, castSpell } = await import('./magic.js'); classes.pick('sorcerer'); ui.menu = false; p.pos.set(0, heightAt(0, 8), 8); const bad = [];
+    const { SPELLS, castSpell } = await import('./magic.js'); classes.pick('sorcerer', true); ui.menu = false; p.pos.set(0, heightAt(0, 8), 8); const bad = [];
     for (const s of SPELLS) {
       if (typeof s.n !== 'string' || !s.n) { bad.push(s.id + ': name is ' + s.n); continue; }
       respawnAll(w); w.delayed.length = 0; w.summons.splice(0).forEach(o => w.scene.remove(o.mesh)); g.projectiles.list.forEach(q => { q.life = 0; }); p.hp = p.maxHp - 10; const hp0 = p.hp, ab0 = p.absorb;
@@ -53,6 +53,65 @@ export async function runSelfTest(g) {
     slot.poll(fake); ok(slot.active && !body.visible && owner.called === 'enemy:Test', 'did not attach'); ok(slot.play('idle') === false, 'a model with no clips must report missing clips');
     const owner2 = { mesh: new THREE.Group() }, body2 = new THREE.Group(), bad = { ready: true, has: () => true, instance: () => { throw new Error('boom'); } }, s2 = new ModelSlot(owner2, 'x', [body2]); s2.poll(bad); ok(s2.state === 'failed' && body2.visible, 'failure must restore the procedural body');
   });
+
+  // ---- Phases 2-4 (flask fix, opening cinematic, drowned dungeon, Ring Stayers) + Ctrl charged attacks + underwater rules ----
+  const key = c => dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })), up = c => dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })), mouse = (b, d) => dispatchEvent(new MouseEvent(d ? 'mousedown' : 'mouseup', { button: b, bubbles: true })), sleep = ms => new Promise(r => setTimeout(r, ms));
+  globalThis.__testInput = true; // lets synthetic mouse events through without pointer lock
+  const { DUNGEON, inDungeon } = await import('./regions.js'), X0 = DUNGEON.x, Z0 = DUNGEON.z, here = () => { p.dead = false; p.hp = p.maxHp; p.vel.set(0, 0, 0); p.fallAng = 0; };
+  await t('flasks: recharge after EVERY death, never exceed the max, no duplication', async () => {
+    classes.pick('knight', true); respawnAll(w); ui.menu = false; p.pos.set(0, heightAt(0, 8), 8); frames(5);
+    for (let i = 0; i < 3; i++) { here(); p.flask = [0, 0]; p.fp = 0; p.takeDamage(1e9); ok(p.dead, 'did not die'); await sleep(2700); ok(!p.dead, 'did not respawn'); ok(p.flask[0] === p.flaskMax[0] && p.flask[1] === p.flaskMax[1], `death ${i}: flasks ${p.flask} of ${p.flaskMax}`); ok(p.fp === p.maxFp, 'FP not restored'); }
+    here(); p.flask = [2, 2]; frames(40); key('KeyV'); frames(10); up('KeyV'); ok(p.state === 'drink', 'drink did not start'); p.takeDamage(1e9); await sleep(2700); ok(p.flask[0] === p.flaskMax[0], 'dying mid-drink must still refill');
+    frames(60); key('KeyV'); frames(90); up('KeyV'); ok(p.flask[0] === p.flaskMax[0] - 1, 'a drink after respawn must cost exactly one charge: ' + p.flask[0]);
+    const b = w.beacons[0]; p.pos.set(b.x, b.y, b.z + 1); frames(3); key('KeyG'); frames(2); ok(p.flask[0] === p.flaskMax[0], 'resting must refill'); key('KeyG'); frames(2); ok(!ui.menu, 'rest menu should close'); return 'flasks ' + p.flask + ' / ' + p.flaskMax;
+  });
+  await t('opening: class pick -> cinematic -> drowned dungeon (gear confiscated)', async () => {
+    respawnAll(w); p.cls = null; p.introDone = false; p.dungeonDone = false; p.kitTaken = false; p.keyItems.length = 0; p.opened = p.opened.filter(x => x !== 'cell'); p.looted = 0; ui.menu = false; g.dungeon.cellOpen && g.dungeon.guards.forEach(e => { }); 
+    classes.pick('knight'); ok(!p.introDone && p.def.name === 'Ashbrand Sword', 'the cinematic should show the class kit'); frames(3); ok(g.intro.active && ui.menu, 'cinematic did not start');
+    g.intro.advance(6); frames(2); ok(p.pos.z < 70 && p.pos.z > 55 && g.rig.cine, 'player should be walking under a scripted camera: z=' + p.pos.z);
+    g.intro.advance(7); frames(2); ok(p.fallAng > 1, 'player should be knocked down'); g.intro.advance(10); frames(3);
+    ok(!g.intro.active && p.introDone && !ui.menu && !g.rig.cine, 'cinematic did not finish cleanly'); ok(inDungeon(p.pos.x, p.pos.z) && p.water, 'should wake in the dungeon, underwater');
+    ok(p.ownW.length === 1 && p.def.cat === 'fist' && p.armorIdx === 0 && !p.kitTaken, 'gear should be confiscated'); frames(10); g.intro.update(); ok(!g.intro.active, 'cinematic must not replay');
+  });
+  await t('dungeon: loose stone -> key -> door (blocks, then opens) -> kit', async () => {
+    const d = g.dungeon, at = (x, z) => { p.pos.set(X0 + x, 0, Z0 + z); p.vel.set(0, 0, 0); frames(3); };
+    at(-29, 0); key('KeyG'); frames(2); ok(p.keyItems.includes('cell_key'), 'no key from the stone');
+    at(-22, 0); key('KeyD'); frames(70); up('KeyD'); ok(p.pos.x < X0 - 19.4, 'the locked door should block: x=' + (p.pos.x - X0).toFixed(1));
+    at(-21.5, 0); key('KeyG'); frames(2); ok(d.cellOpen && p.opened.includes('cell'), 'door did not open');
+    at(-22, 0); key('KeyD'); frames(110); up('KeyD'); ok(p.pos.x > X0 - 18, 'the open door should let you through: x=' + (p.pos.x - X0).toFixed(1));
+    at(60, 0); key('KeyG'); frames(2); ok(!p.dungeonDone, 'stairs must be blocked by guards');
+    at(6, -11); key('KeyG'); frames(2); ok(p.kitTaken && p.ownW.length === 2 && p.def.name === 'Ashbrand Sword', 'kit not returned');
+  });
+
+  await t('dungeon layout: every room reachable from the cell, and the complex is sealed', async () => {
+    g.dungeon.openCell(true); const cols = w.colliders.filter(c => Math.abs(c.x - X0) < 72 && Math.abs(c.z - Z0) < 42), S = .5, R = .4, nx = 280, nz = 160, ox = X0 - 70, oz = Z0 - 40, seen = new Uint8Array(nx * nz);
+    const free = (x, z) => { for (const c of cols) { const dx = x - c.x, dz = z - c.z, m = c.r + R; if (dx * dx + dz * dz < m * m) return false; } return true; }, idx = (x, z) => Math.round((z - oz) / S) * nx + Math.round((x - ox) / S);
+    const q = [[X0 - 25, Z0]]; seen[idx(X0 - 25, Z0)] = 1; while (q.length) { const [x, z] = q.pop(); for (const [dx, dz] of [[S, 0], [-S, 0], [0, S], [0, -S]]) { const a = x + dx, b = z + dz; if (a < ox + 1 || a > ox + 139 || b < oz + 1 || b > oz + 79) continue; const i = idx(a, b); if (!seen[i] && free(a, b)) { seen[i] = 1; q.push([a, b]); } } }
+    const reach = (x, z) => !!seen[idx(X0 + x, Z0 + z)], must = { equipment: [6, -11], guardRoom: [27, 0], guardRoomCorner: [22, 7], corridor2: [44, 0], stairs: [60, 0] }, bad = []; for (const k in must) if (!reach(...must[k])) bad.push(k + ' unreachable');
+    for (const [x, z] of [[-35, 0], [-25, -9], [6, -18], [30, -14], [30, 14], [58, 12], [-10, 8], [68, 0]]) if (reach(x, z)) bad.push(`leak at (${x},${z})`); ok(!bad.length, bad.join('; '));
+    let n = 0; for (const v of seen) n += v; return n + ' walkable cells (0.5 m grid)';
+  });
+  await t('Ring Stayers: hold their post, leash back, per-weapon tempo, lootable bodies', async () => {
+    const d = g.dungeon, tempo = {}; for (const e of d.guards) { respawnAll(w); here(); e.home.copy(e.pos); p.pos.set(e.pos.x + 1.6, 0, e.pos.z); frames(2); e.s = 'chase'; e.cd = 0; let n = 0; for (let i = 0; i < 200 && e.s !== 'strike'; i++) { g.step(1 / 60); p.hp = p.maxHp; n++; if (e.s === 'windup' && !tempo[e.k.weapon]) tempo[e.k.weapon] = 0; if (e.s === 'windup') tempo[e.k.weapon]++; } ok(tempo[e.k.weapon] > 10, e.k.weapon + ' never wound up'); }
+    ok(tempo.axe > tempo.sword * 1.4, `axe should wind up much slower than the sword (${tempo.axe} vs ${tempo.sword})`); ok(tempo.spear > tempo.sword, 'spear tempo'); respawnAll(w);
+    const e = d.guards[0]; e.home.copy(e.pos); p.pos.set(e.pos.x + 7, 0, e.pos.z); frames(60); ok(e.s !== 'idle', 'guard should engage inside its aggro range'); p.pos.set(e.home.x + 38, 0, e.home.z); for (let i = 0; i < 400; i++) { g.step(1 / 60); p.hp = p.maxHp; p.pos.set(e.home.x + 38, 0, e.home.z); }
+    ok(Math.hypot(e.pos.x - e.home.x, e.pos.z - e.home.z) < 2.5 && e.s === 'idle', 'guard should return to its post'); d.guards.forEach(x => x.takeDamage(1e9)); ok(d.guards.every(x => x.corpse && !x.alive), 'bodies expected');
+    const b = d.guards[0]; p.pos.set(b.pos.x, 0, b.pos.z + 1); frames(3); key('KeyG'); frames(2); ok(p.looted === 1 && b.looted, 'looting failed'); respawnAll(w); ok(!b.corpse && b.alive && b.mesh.rotation.z === 0, 'guards must revive on rest');
+    d.guards.forEach(x => x.takeDamage(1e9)); p.pos.set(X0 + 60, 0, Z0); frames(3); key('KeyG'); frames(2); ok(p.dungeonDone && !inDungeon(p.pos.x, p.pos.z) && !p.water, 'stairs should lead out'); respawnAll(w); return 'windup frames ' + JSON.stringify(tempo);
+  });
+  await t('charged attack: Ctrl + hold Left click hits harder and takes longer', async () => {
+    classes.pick('knight', true); respawnAll(w); ui.menu = false; here(); p.pos.set(0, heightAt(0, 8), 8); p.face = Math.PI; frames(15);
+    const e = w.enemies.find(x => !x.isBoss && !x.k.stay), run = async (ctrl, holdFrames) => { here(); p.stam = p.maxStam; frames(30); e.maxHp = e.hp = 1e6; e.poise = e.maxPoise = 1e9; e.aggro = 0; e.s = 'idle'; e.pos.set(p.pos.x, p.pos.y, p.pos.z - 1.8); p.face = Math.PI; if (ctrl) key('ControlLeft'); mouse(0, true); let hit = -1; for (let i = 0; i < 160; i++) { if (i === holdFrames) mouse(0, false); g.step(1 / 60); if (hit < 0 && e.hp < 1e6) hit = i; } if (ctrl) up('ControlLeft'); mouse(0, false); return { dmg: 1e6 - e.hp, hit }; };
+    const light = await run(false, 1), tap = await run(true, 1), full = await run(true, 40);
+    ok(light.dmg > 0 && tap.dmg > 0 && full.dmg > 0, 'attacks did no damage: ' + JSON.stringify({ light, tap, full })); ok(tap.dmg > light.dmg * 1.8, `a Ctrl strike should hit much harder (${tap.dmg} vs ${light.dmg})`); ok(full.dmg > tap.dmg * 1.4, `holding should add damage (${full.dmg} vs ${tap.dmg})`);
+    ok(tap.hit > light.hit, `a Ctrl strike should take longer to land (frame ${tap.hit} vs ${light.hit})`); return `light ${light.dmg}@${light.hit}f, ctrl tap ${tap.dmg}@${tap.hit}f, ctrl full ${full.dmg}@${full.hit}f`;
+  });
+  await t('underwater: floatier jumps, slower walking, no fall damage, bubbles', async () => {
+    const air = async (water) => { here(); if (water) p.pos.set(X0 + 10, 0, Z0); else p.pos.set(0, heightAt(0, 8), 8); frames(20); here(); key('KeyF'); frames(1); up('KeyF'); let n = 0, peak = 0; for (let i = 0; i < 400; i++) { g.step(1 / 60); n++; peak = Math.max(peak, p.pos.y - (water ? 0 : heightAt(p.pos.x, p.pos.z))); if (i > 3 && p.onGround) break; } return { n, peak }; };
+    const dry = await air(false), wet = await air(true); ok(p.water === true, 'p.water not set'); ok(wet.n > dry.n * 1.5, `a jump should last longer underwater (${wet.n} vs ${dry.n} frames)`);
+    here(); p.pos.set(X0 + 10, 5, Z0); p.onGround = false; const hp0 = p.hp; frames(300); ok(p.hp === hp0 && p.pos.y < .1, 'falling underwater must not hurt: hp ' + p.hp + ' y ' + p.pos.y);
+    p.pos.set(0, heightAt(0, 8), 8); frames(5); ok(p.water === false, 'p.water must clear outside'); return `jump ${wet.n}f underwater vs ${dry.n}f dry`;
+  });
   const beacons = p.litBeacons.slice(); bosses.list.forEach(b => { });
   for (const b of bosses.list) await t('boss: ' + b.d.name, async () => {
     respawnAll(w); const d = b.d, seen = new Set(); if (d.g === 'astro') p.litBeacons = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -64,7 +123,7 @@ export async function runSelfTest(g) {
   });
   p.litBeacons = beacons;
   await t('performance probe (informational)', async () => {
-    classes.pick('wayfarer'); respawnAll(w); p.pos.set(0, heightAt(0, 8), 8); ui.menu = false; const times = []; for (let i = 0; i < 240; i++) { const t0 = performance.now(); g.step(1 / 60); times.push(performance.now() - t0); }
+    classes.pick('wayfarer', true); respawnAll(w); p.pos.set(0, heightAt(0, 8), 8); ui.menu = false; const times = []; for (let i = 0; i < 240; i++) { const t0 = performance.now(); g.step(1 / 60); times.push(performance.now() - t0); }
     const avg = times.reduce((a, b) => a + b, 0) / times.length, mx = Math.max(...times), r0 = performance.now(); for (let i = 0; i < 30; i++) g.renderer.render(g.scene, g.camera); const rms = (performance.now() - r0) / 30, inf = g.renderer.info;
     return `step avg ${avg.toFixed(2)} ms (max ${mx.toFixed(1)}), render ${rms.toFixed(1)} ms, ${inf.render.calls} calls, ${inf.render.triangles} triangles, ${g.scene.children.length} scene children${avg > 6 || rms > 14 ? '  WARNING: above the 60 FPS budget on this machine' : ''}`;
   });

@@ -8,7 +8,7 @@ export const ARMOR = [
   { n: 'Bare Skin', w: 0, def: 0, poise: 0, col: 0x9a7a60 }, { n: "Wanderer's Rags", w: 2, def: .03, poise: 0, col: 0x6a5a48 }, { n: 'Warden Leathers', w: 7, def: .12, poise: 6, col: 0x7a5a3a },
   { n: 'Gilt Mail', w: 14, def: .22, poise: 16, col: 0xb8a060 }, { n: 'Cinderplate', w: 24, def: .32, poise: 30, col: 0x5a3a3a }, { n: 'Colossus Harness', w: 38, def: .42, poise: 50, col: 0x4a5058 }
 ];
-const WEIGHT = { sword: 5, great: 14, curved: 5, dagger: 2, spear: 7, halberd: 11, axe: 8, hammer: 16, whip: 3, twin: 6, shield: 9, bow: 3, xbow: 6, staff: 3, talisman: 1 };
+const WEIGHT = { fist: 0, sword: 5, great: 14, curved: 5, dagger: 2, spear: 7, halberd: 11, axe: 8, hammer: 16, whip: 3, twin: 6, shield: 9, bow: 3, xbow: 6, staff: 3, talisman: 1 };
 export const STAT_NAMES = { vig: 'Vigor', mind: 'Mind', end: 'Endurance', str: 'Strength', dex: 'Dexterity', int: 'Intelligence', fai: 'Faith', arc: 'Arcane' };
 const costFor = lv => Math.round(60 * 1.14 ** lv); // scaling level-up cost curve
 export function recalc(p) { // derived stats: vigor->HP, mind->FP, endurance->stamina + equip load; load ratio picks a tier
@@ -19,7 +19,7 @@ export function recalc(p) { // derived stats: vigor->HP, mind->FP, endurance->st
   [p.tierName, p.rollMul, p.dmgMul, p.spd, p.regenMul] = r < .1 ? ['Underweight', 1.3, 1.2, 1, 1] : r < .3 ? ['Light', 1.15, 1, 1, 1] : r < .7 ? ['Medium', 1, 1, 1, 1] : r < 1 ? ['Heavy', .85, 1, .9, .85] : ['OVERWEIGHT', .6, 1, .6, .5];
   p.noRoll = r >= 1; p.hp = Math.min(p.hp, p.maxHp); p.fp = Math.min(p.fp, p.maxFp); p.stam = Math.min(p.stam, p.maxStam); if (p.torsoMat) p.torsoMat.color.setHex(A.col);
 }
-export function respawnAll(w) { for (const e of w.enemies) { if (e.defeated) continue; e.hp = e.maxHp; e.poise = e.maxPoise; e.mesh.visible = true; e.pos.copy(e.home); e.status.reset(); e.s = 'idle'; e.t = 0; e.dead = 0; e.cd = 1; } }
+export function respawnAll(w) { for (const e of w.enemies) { if (e.defeated) continue; e.mesh.rotation.z = 0; e.corpse = false; e.looted = false; e.noAggro = 0; e.hp = e.maxHp; e.poise = e.maxPoise; e.mesh.visible = true; e.pos.copy(e.home); e.status.reset(); e.s = 'idle'; e.t = 0; e.dead = 0; e.cd = 1; } }
 export function dropMotes(p) { // die: motes stay at the death spot. Die again before reaching them and they are gone.
   const w = p.world; if (p.lost) { w.scene.remove(p.lost.mesh); p.lost = null; }
   if (p.motes > 0) { const m = new THREE.Mesh(new THREE.SphereGeometry(.4, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a })); m.position.set(p.pos.x, p.pos.y + 1, p.pos.z); w.scene.add(m); p.lost = { x: p.pos.x, z: p.pos.z, amt: p.motes, mesh: m }; p.motes = 0; }
@@ -38,7 +38,7 @@ export class Progress {
     document.body.append(this.el, this.hint); this.el.onclick = e => this.click(e);
     addEventListener('keydown', e => { if (e.code !== 'KeyG' || isTyping(e)) return; if (this.open) this.close(); else if (this.near && !p.dead && !ui.menu) this.rest(this.near); });
   }
-  rest(b) { const p = this.p; p.hp = p.maxHp; p.fp = p.maxFp; p.stam = p.maxStam; p.flask = p.flaskMax.slice(); p.status.reset(); p.spawn.set(b.x, b.y, b.z + 2); if (!p.litBeacons.includes(b.name)) p.litBeacons.push(b.name); respawnAll(this.w); this.open = true; this.ui.menu = true; document.exitPointerLock(); this.el.style.display = 'block'; this.render(); }
+  rest(b) { const p = this.p; restoreAll(p); p.spawn.set(b.x, b.y, b.z + 2); if (!p.litBeacons.includes(b.name)) p.litBeacons.push(b.name); respawnAll(this.w); this.open = true; this.ui.menu = true; document.exitPointerLock(); this.el.style.display = 'block'; this.render(); }
   close() { this.open = false; this.ui.menu = false; this.el.style.display = 'none'; this.saves.save(this.saves.slot, true); }
   render() {
     const p = this.p, cost = costFor(p.level);
@@ -68,3 +68,6 @@ export class Progress {
     this.near = near; this.hint.style.display = near && !p.dead && !this.open ? 'block' : 'none'; if (near) this.hint.textContent = 'Press G to rest at the beacon';
   }
 }
+
+// Everything a pillar/beacon rest restores. Also used when respawning after death, so flasks always come back (Phase 2 fix).
+export function restoreAll(p) { p.hp = p.maxHp; p.fp = p.maxFp; p.stam = p.maxStam; p.flask = p.flaskMax.slice(); p.status.reset(); p.buff = 0; p.ward = 0; p.absorb = 0; p.drT = 0; p.poiseBuffT = 0; p.regenT = 0; }
