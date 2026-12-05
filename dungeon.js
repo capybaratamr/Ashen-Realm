@@ -1,6 +1,6 @@
-// The Drowned Dungeon (tutorial): a flooded, sealed complex far outside the overworld (see DUNGEON in regions.js).
+// The Castle Dungeon (tutorial): a dark, sealed, underground stone complex far outside the overworld (see DUNGEON in regions.js).
 // Path: cell -> loose stone (key) -> cell door -> equipment room (class kit) -> guard room -> corridor -> stairs up.
-// Interactions register with Extras (one G handler). Underwater rules apply inside: floaty jumps, slower movement, bubbles, muffled sound.
+// Interactions register with Extras (one G handler). Normal physics apply here; only your lantern lights the dark.
 import * as THREE from 'three';
 import { DUNGEON, inDungeon } from './regions.js';
 import { Enemy } from './enemies.js';
@@ -11,7 +11,7 @@ export class Dungeon {
   constructor(p, w, ui, extras, intro, sound) {
     Object.assign(this, { p, w, ui, intro, sound, cellOpen: false, was: false, bars: [], doorCols: [] }); const sc = w.scene;
     const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, ...o }), glow = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
-    const stone = mat(0x3a4a4d), dark = mat(0x22302f), weed = mat(0x2f7a4a), coral = mat(0xc4604a), rust = mat(0x6a4a30);
+    const stone = mat(0x3a4a4d), dark = mat(0x22302f), rust = mat(0x6a4a30);
     const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(X0 + x, y, Z0 + z); sc.add(o); return o; };
     const wall = (ax, az, bx, bz) => { // axis-aligned wall: a box plus overlapping circle colliders
       const len = Math.hypot(bx - ax, bz - az), horiz = Math.abs(bz - az) < 1e-6; add(new THREE.BoxGeometry(horiz ? len : 1, H, horiz ? 1 : len), stone, (ax + bx) / 2, H / 2, (az + bz) / 2);
@@ -24,12 +24,8 @@ export class Dungeon {
       [34, -3, 52, -3], [34, 3, 52, 3], // corridor 2
       [52, -8, 64, -8], [52, 8, 64, 8], [52, -8, 52, -3], [52, 3, 52, 8], [64, -8, 64, 8]].forEach(a => wall(...a)); // stairs room
     add(new THREE.PlaneGeometry(140, 80), dark, 0, .02, 0).rotation.x = -Math.PI / 2; // floor
-    add(new THREE.PlaneGeometry(140, 80), glow(0x8fe8e0, { transparent: true, opacity: .3, side: THREE.DoubleSide }), 0, H, 0).rotation.x = Math.PI / 2; // the water surface, seen from below
-    [[-10, 0], [10, -1], [26, 0], [44, 1], [58, -2]].forEach(([x, z]) => add(new THREE.BoxGeometry(1.4, H, 1.4), glow(0x66ffe0, { transparent: true, opacity: .07 }), x, H / 2, z)); // light shafts
-    [[-25, -3.6], [-12, -3.4], [0, -3.4], [8, 3.4], [16, -3.4], [26, -8], [26, 8], [40, -2.4], [46, 2.4], [56, -7], [56, 7], [6, -13], [-24, 3.4]].forEach(([x, z]) => add(new THREE.SphereGeometry(.22, 8, 6), glow(0x7fffd4), x, 3.2, z)); // glowing lanterns
-    for (let i = -18; i <= 18; i += 4) add(new THREE.ConeGeometry(.18, 1.6 + ((i * 7) % 5 + 5) % 5 * .3, 5), weed, i, .9, i % 8 ? 3.4 : -3.4); // seaweed along the corridor
-    [[22, -8], [32, 8], [22, 8], [32, -8], [54, -7], [54, 7], [62, -7], [62, 7]].forEach(([x, z]) => add(new THREE.ConeGeometry(.2, 1.8, 5), weed, x, .9, z));
-    [[61, -6], [60, -6.6], [61, 6], [60, 6.6], [-22, 3.4]].forEach(([x, z]) => add(new THREE.SphereGeometry(.5, 6, 5), coral, x, .4, z)); // coral
+    add(new THREE.PlaneGeometry(140, 80), dark, 0, H, 0).rotation.x = Math.PI / 2; // stone ceiling
+    [[-25, -3.6], [-12, -3.4], [0, -3.4], [8, 3.4], [16, -3.4], [26, -8], [26, 8], [40, -2.4], [46, 2.4], [56, -7], [56, 7], [6, -13], [-24, 3.4]].forEach(([x, z]) => add(new THREE.SphereGeometry(.2, 8, 6), glow(0xff9a40), x, 3.2, z)); // wall torches (flame glow; the real light is your lantern)
     [[24, -6], [30, 6], [27, 0]].forEach(([x, z]) => add(new THREE.BoxGeometry(.06, 4, .06), rust, x, H - 2, z)); // hanging chains
     add(new THREE.BoxGeometry(3, .4, 1.4), rust, -27, .3, -3.5); add(new THREE.CylinderGeometry(.3, .25, .5, 8), rust, -22, .3, 3); // cell bed + bucket
     add(new THREE.BoxGeometry(.3, .8, .8), mat(0x8a8070, { emissive: 0x2a2418 }), -29.6, 1, 0); // the loose stone (faintly lit so players notice it)
@@ -51,7 +47,7 @@ export class Dungeon {
     if (this.cellOpen) return; this.cellOpen = true; this.bars.forEach(b => this.w.scene.remove(b)); for (const c of this.doorCols) { const i = this.w.colliders.indexOf(c); if (i >= 0) this.w.colliders.splice(i, 1); }
     if (!this.p.opened.includes('cell')) this.p.opened.push('cell'); if (!quiet) this.ui.damage(this.p.pos.clone().add(UPV), 'The cell door creaks open', '#ffe9a0');
   }
-  enter() { const p = this.p; p.pos.set(X0 - 25, 0, Z0); p.vel.set(0, 0, 0); p.face = Math.PI / 2; p.state = 'free'; p.spawn.set(X0 - 25, 0, Z0); p.water = true; p.hp = Math.round(p.maxHp * .7); this.w.lantern = true; this.was = true; if (this.sound) this.sound.muffle(true); }
-  exit() { const p = this.p; p.dungeonDone = true; p.pos.set(0, heightAt(0, 14), 14); p.vel.set(0, 0, 0); p.spawn.set(0, heightAt(0, 8), 8); p.water = false; this.w.lantern = false; this.was = false; if (this.sound) this.sound.muffle(false); this.intro.flash(); }
-  update() { const p = this.p, inside = inDungeon(p.pos.x, p.pos.z); p.water = inside; this.w.lantern = inside; if (inside !== this.was) { this.was = inside; if (this.sound) this.sound.muffle(inside); } }
+  enter() { const p = this.p; p.pos.set(X0 - 25, 0, Z0); p.vel.set(0, 0, 0); p.face = Math.PI / 2; p.state = 'free'; p.spawn.set(X0 - 25, 0, Z0); p.hp = Math.round(p.maxHp * .7); this.w.lantern = true; this.was = true; }
+  exit() { const p = this.p; p.dungeonDone = true; p.pos.set(0, heightAt(0, 14), 14); p.vel.set(0, 0, 0); p.spawn.set(0, heightAt(0, 8), 8); this.w.lantern = false; this.was = false; this.intro.flash(); }
+  update() { this.w.lantern = inDungeon(this.p.pos.x, this.p.pos.z); } // underground: only your lantern (and the wall torches' glow) lights it
 }

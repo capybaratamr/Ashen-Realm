@@ -2,9 +2,9 @@
 - [x] 1 Inspect and report architecture (REVIEW_PACKET.md)
 - [x] 2 Flask recharge-after-death bug (fixed and tested, including repeated deaths and dying mid-drink)
 - [x] 3 Class-selection transition + intro cinematic
-- [x] 4 Dungeon escape + interactive tutorial (now an underwater dungeon). Placeholder art only
+- [x] 4 Dungeon escape + interactive tutorial (dark underground dungeon). Placeholder art only
 - [ ] 5 Mysterious man, horse (permanent, saved), leveling pillars (today: beacons + the Kindling Stone gate)
-- [ ] 6 Piece-by-piece armor (helmet/chest/gauntlets/legs), per-enemy loot tables, equipment changes appearance; classes get no full sets
+- [~] 6 Piece-by-piece armor: DONE = per-slot equipment, 13 sets with simple models, class-specific sets, owned-piece menu, armor drops, bare character. LEFT = per-enemy loot tables, quest/boss/hidden-location armor rewards, balance, Hunyuan3D models in the same slots
 - [ ] 7 World about 5x larger, irregular continent, castle in the far south
 - [ ] 8 Fog-of-war map, northward progression
 - [ ] 9 New castle + town

@@ -54,7 +54,7 @@ export async function runSelfTest(g) {
     const owner2 = { mesh: new THREE.Group() }, body2 = new THREE.Group(), bad = { ready: true, has: () => true, instance: () => { throw new Error('boom'); } }, s2 = new ModelSlot(owner2, 'x', [body2]); s2.poll(bad); ok(s2.state === 'failed' && body2.visible, 'failure must restore the procedural body');
   });
 
-  // ---- Phases 2-4 (flask fix, opening cinematic, drowned dungeon, Ring Stayers) + Ctrl charged attacks + underwater rules ----
+  // ---- Phases 2-4 (flask fix, opening cinematic, castle dungeon, Ring Stayers, armor) + Ctrl charged attacks ----
   const key = c => dispatchEvent(new KeyboardEvent('keydown', { code: c, bubbles: true })), up = c => dispatchEvent(new KeyboardEvent('keyup', { code: c, bubbles: true })), mouse = (b, d) => dispatchEvent(new MouseEvent(d ? 'mousedown' : 'mouseup', { button: b, bubbles: true })), sleep = ms => new Promise(r => setTimeout(r, ms));
   globalThis.__testInput = true; // lets synthetic mouse events through without pointer lock
   const { DUNGEON, inDungeon } = await import('./regions.js'), X0 = DUNGEON.x, Z0 = DUNGEON.z, here = () => { p.dead = false; p.hp = p.maxHp; p.vel.set(0, 0, 0); p.fallAng = 0; };
@@ -65,13 +65,13 @@ export async function runSelfTest(g) {
     frames(60); key('KeyV'); frames(90); up('KeyV'); ok(p.flask[0] === p.flaskMax[0] - 1, 'a drink after respawn must cost exactly one charge: ' + p.flask[0]);
     const b = w.beacons[0]; p.pos.set(b.x, b.y, b.z + 1); frames(3); key('KeyG'); frames(2); ok(p.flask[0] === p.flaskMax[0], 'resting must refill'); key('KeyG'); frames(2); ok(!ui.menu, 'rest menu should close'); return 'flasks ' + p.flask + ' / ' + p.flaskMax;
   });
-  await t('opening: class pick -> cinematic -> drowned dungeon (gear confiscated)', async () => {
+  await t('opening: class pick -> cinematic -> castle dungeon (gear confiscated)', async () => {
     respawnAll(w); p.cls = null; p.introDone = false; p.dungeonDone = false; p.kitTaken = false; p.keyItems.length = 0; p.opened = p.opened.filter(x => x !== 'cell'); p.looted = 0; ui.menu = false; g.dungeon.cellOpen && g.dungeon.guards.forEach(e => { }); 
     classes.pick('knight'); ok(!p.introDone && p.def.name === 'Ashbrand Sword', 'the cinematic should show the class kit'); frames(3); ok(g.intro.active && ui.menu, 'cinematic did not start');
     g.intro.advance(6); frames(2); ok(p.pos.z < 70 && p.pos.z > 55 && g.rig.cine, 'player should be walking under a scripted camera: z=' + p.pos.z);
     g.intro.advance(7); frames(2); ok(p.fallAng > 1, 'player should be knocked down'); g.intro.advance(10); frames(3);
-    ok(!g.intro.active && p.introDone && !ui.menu && !g.rig.cine, 'cinematic did not finish cleanly'); ok(inDungeon(p.pos.x, p.pos.z) && p.water, 'should wake in the dungeon, underwater');
-    ok(p.ownW.length === 1 && p.def.cat === 'fist' && p.armorIdx === 0 && !p.kitTaken, 'gear should be confiscated'); frames(10); g.intro.update(); ok(!g.intro.active, 'cinematic must not replay');
+    ok(!g.intro.active && p.introDone && !ui.menu && !g.rig.cine, 'cinematic did not finish cleanly'); ok(inDungeon(p.pos.x, p.pos.z), 'should wake in the dungeon');
+    ok(p.ownW.length === 1 && p.def.cat === 'fist' && p.armorIdx === 0 && p.ownA.length === 0 && !p.kitTaken, 'gear should be confiscated'); frames(10); g.intro.update(); ok(!g.intro.active, 'cinematic must not replay');
   });
   await t('dungeon: loose stone -> key -> door (blocks, then opens) -> kit', async () => {
     const d = g.dungeon, at = (x, z) => { p.pos.set(X0 + x, 0, Z0 + z); p.vel.set(0, 0, 0); frames(3); };
@@ -80,7 +80,7 @@ export async function runSelfTest(g) {
     at(-21.5, 0); key('KeyG'); frames(2); ok(d.cellOpen && p.opened.includes('cell'), 'door did not open');
     at(-22, 0); key('KeyD'); frames(110); up('KeyD'); ok(p.pos.x > X0 - 18, 'the open door should let you through: x=' + (p.pos.x - X0).toFixed(1));
     at(60, 0); key('KeyG'); frames(2); ok(!p.dungeonDone, 'stairs must be blocked by guards');
-    at(6, -11); key('KeyG'); frames(2); ok(p.kitTaken && p.ownW.length === 2 && p.def.name === 'Ashbrand Sword', 'kit not returned');
+    at(6, -11); key('KeyG'); frames(2); ok(p.kitTaken && p.ownW.length === 2 && p.def.name === 'Ashbrand Sword', 'kit not returned'); ok(p.equip.chest === 'oath' && p.ownA.length === 4, 'class armor not returned: ' + JSON.stringify(p.equip));
   });
 
   await t('dungeon layout: every room reachable from the cell, and the complex is sealed', async () => {
@@ -97,7 +97,7 @@ export async function runSelfTest(g) {
     const e = d.guards[0]; e.home.copy(e.pos); p.pos.set(e.pos.x + 7, 0, e.pos.z); frames(60); ok(e.s !== 'idle', 'guard should engage inside its aggro range'); p.pos.set(e.home.x + 38, 0, e.home.z); for (let i = 0; i < 400; i++) { g.step(1 / 60); p.hp = p.maxHp; p.pos.set(e.home.x + 38, 0, e.home.z); }
     ok(Math.hypot(e.pos.x - e.home.x, e.pos.z - e.home.z) < 2.5 && e.s === 'idle', 'guard should return to its post'); d.guards.forEach(x => x.takeDamage(1e9)); ok(d.guards.every(x => x.corpse && !x.alive), 'bodies expected');
     const b = d.guards[0]; p.pos.set(b.pos.x, 0, b.pos.z + 1); frames(3); key('KeyG'); frames(2); ok(p.looted === 1 && b.looted, 'looting failed'); respawnAll(w); ok(!b.corpse && b.alive && b.mesh.rotation.z === 0, 'guards must revive on rest');
-    d.guards.forEach(x => x.takeDamage(1e9)); p.pos.set(X0 + 60, 0, Z0); frames(3); key('KeyG'); frames(2); ok(p.dungeonDone && !inDungeon(p.pos.x, p.pos.z) && !p.water, 'stairs should lead out'); respawnAll(w); return 'windup frames ' + JSON.stringify(tempo);
+    d.guards.forEach(x => x.takeDamage(1e9)); p.pos.set(X0 + 60, 0, Z0); frames(3); key('KeyG'); frames(2); ok(p.dungeonDone && !inDungeon(p.pos.x, p.pos.z), 'stairs should lead out'); respawnAll(w); return 'windup frames ' + JSON.stringify(tempo);
   });
   await t('charged attack: Ctrl + hold Left click hits harder and takes longer', async () => {
     classes.pick('knight', true); respawnAll(w); ui.menu = false; here(); p.pos.set(0, heightAt(0, 8), 8); p.face = Math.PI; frames(15);
@@ -106,11 +106,30 @@ export async function runSelfTest(g) {
     ok(light.dmg > 0 && tap.dmg > 0 && full.dmg > 0, 'attacks did no damage: ' + JSON.stringify({ light, tap, full })); ok(tap.dmg > light.dmg * 1.8, `a Ctrl strike should hit much harder (${tap.dmg} vs ${light.dmg})`); ok(full.dmg > tap.dmg * 1.4, `holding should add damage (${full.dmg} vs ${tap.dmg})`);
     ok(tap.hit > light.hit, `a Ctrl strike should take longer to land (frame ${tap.hit} vs ${light.hit})`); return `light ${light.dmg}@${light.hit}f, ctrl tap ${tap.dmg}@${tap.hit}f, ctrl full ${full.dmg}@${full.hit}f`;
   });
-  await t('underwater: floatier jumps, slower walking, no fall damage, bubbles', async () => {
-    const air = async (water) => { here(); if (water) p.pos.set(X0 + 10, 0, Z0); else p.pos.set(0, heightAt(0, 8), 8); frames(20); here(); key('KeyF'); frames(1); up('KeyF'); let n = 0, peak = 0; for (let i = 0; i < 400; i++) { g.step(1 / 60); n++; peak = Math.max(peak, p.pos.y - (water ? 0 : heightAt(p.pos.x, p.pos.z))); if (i > 3 && p.onGround) break; } return { n, peak }; };
-    const dry = await air(false), wet = await air(true); ok(p.water === true, 'p.water not set'); ok(wet.n > dry.n * 1.5, `a jump should last longer underwater (${wet.n} vs ${dry.n} frames)`);
-    here(); p.pos.set(X0 + 10, 5, Z0); p.onGround = false; const hp0 = p.hp; frames(300); ok(p.hp === hp0 && p.pos.y < .1, 'falling underwater must not hurt: hp ' + p.hp + ' y ' + p.pos.y);
-    p.pos.set(0, heightAt(0, 8), 8); frames(5); ok(p.water === false, 'p.water must clear outside'); return `jump ${wet.n}f underwater vs ${dry.n}f dry`;
+  await t('dungeon physics are normal (underground, not underwater)', async () => {
+    const air = async inside => { here(); if (inside) p.pos.set(X0 + 10, 0, Z0); else p.pos.set(0, heightAt(0, 8), 8); frames(20); here(); key('KeyF'); frames(1); up('KeyF'); let n = 0; for (let i = 0; i < 400; i++) { g.step(1 / 60); n++; if (i > 3 && p.onGround) break; } return n; };
+    const walk = async inside => { here(); if (inside) p.pos.set(X0 + 6, 0, Z0 - 1); else p.pos.set(-12, heightAt(-12, 8), 8); frames(10); const x0 = p.pos.x; key('KeyD'); frames(40); up('KeyD'); return p.pos.x - x0; };
+    const dry = await air(false), cave = await air(true); ok(Math.abs(cave - dry) <= Math.max(3, dry * .12), `jump air time differs: ${cave} vs ${dry} frames`);
+    const w0 = await walk(false), w1 = await walk(true); ok(w0 > 1 && Math.abs(w1 - w0) < w0 * .1, `walk distance differs: ${w1.toFixed(2)} vs ${w0.toFixed(2)}`); ok(!('water' in p), 'no water state should exist'); return `jump ${cave}f vs ${dry}f, walk ${w1.toFixed(1)} vs ${w0.toFixed(1)} m`;
+  });
+  await t('armor: 13 sets x 4 slots all build simple models; each class wears its OWN set', async () => {
+    const { ARMOR, SLOTS, buildPiece } = await import('./armor.js'), { CLASSES: CL } = await import('./classes.js'), bad = [];
+    for (const a of ARMOR.slice(1)) for (const sl of SLOTS) if (buildPiece(sl, a.id).children.length < 1) bad.push(a.id + ':' + sl); ok(!bad.length, 'empty models: ' + bad.join(', '));
+    const ids = CL.map(c => ARMOR[c.armor].id); ok(new Set(ids).size === CL.length, 'classes share armor: ' + ids); return ids.join(', ');
+  });
+  await t('armor: an unarmored character shows NO armor; worn pieces show and change stats one slot at a time', async () => {
+    classes.pick('knight', true); respawnAll(w); ui.menu = false; frames(3); const sl = p.armorSlots, n = () => Object.fromEntries(Object.keys(sl).map(k => [k, sl[k].children.length]));
+    ok(p.equip.chest === 'oath' && n().chest > 0 && n().head > 0 && n().legL > 0 && n().handR > 0 && p.cape.visible, 'class set should be visible: ' + JSON.stringify(n()));
+    for (const k of ['head', 'chest', 'hands', 'legs']) p.equip[k] = null; frames(3); ok(Object.values(n()).every(c => c === 0) && !p.cape.visible, 'a bare character must show no armor: ' + JSON.stringify(n()));
+    const bare = p.load; p.equip.chest = 'gilt'; frames(3); ok(n().chest > 0 && n().head === 0 && n().legL === 0, 'only the chest piece should show: ' + JSON.stringify(n()));
+    ok(Math.abs(p.load - bare - 14 * .4) < .01, 'chest piece weight should be 40% of the set: ' + (p.load - bare)); ok(p.armorDef > .08 && p.armorDef < .1, 'chest defense should be about .22 x .4: ' + p.armorDef);
+    p.armorIdx = 6; frames(3); ok(p.armorIdx === 6 && p.equip.head === 'oath', 'whole-set equip'); p.equip.hands = null; ok(p.armorIdx === -1, 'mixed pieces report -1'); return 'chest alone +' + (14 * .4).toFixed(1) + ' wt';
+  });
+  await t('armor: the pillar menu only offers pieces you own; loot can drop armor pieces', async () => {
+    const pr = g.progress; classes.pick('wayfarer', true); ok(pr.ownedFor('head').length === 1 && pr.ownedFor('head')[0] === 'trav', 'wayfarer should own only its set: ' + pr.ownedFor('head'));
+    const click = (a, k) => pr.click({ target: { closest: () => ({ dataset: { a, k } }) } }); click('eq', 'chest:oath'); ok(p.equip.chest === 'trav', 'must not equip a piece you do not own'); click('eq', 'chest:none'); ok(p.equip.chest === null, 'unequip'); click('eq', 'chest:trav'); ok(p.equip.chest === 'trav', 'equip owned');
+    const { grant, pool } = await import('./loot.js'); ok(pool(p).some(c => c[0] === 'a'), 'armor missing from the loot pool'); grant(p, w.ctx, 'a:oath:head'); ok(pr.ownedFor('head').includes('oath'), 'looted piece should be owned'); click('eq', 'head:oath'); ok(p.equip.head === 'oath' && p.equip.chest === 'trav', 'mixing pieces from different sets must work');
+    const m0 = p.motes; grant(p, w.ctx, 'a:oath:head'); ok(p.motes === m0 + 400, 'a duplicate piece should become motes');
   });
   const beacons = p.litBeacons.slice(); bosses.list.forEach(b => { });
   for (const b of bosses.list) await t('boss: ' + b.d.name, async () => {

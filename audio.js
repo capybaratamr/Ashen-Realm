@@ -3,10 +3,9 @@ export class Sound {
   constructor() { this.vol = .6; this.ctx = null; this.amb = null; this.region = null; const go = () => this.init(); addEventListener('pointerdown', go, { once: true }); addEventListener('keydown', go, { once: true }); }
   init() {
     if (this.ctx) return;
-    try { const c = this.ctx = new AudioContext(); this.master = c.createGain(); this.master.gain.value = this.vol; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = this.muffled ? 700 : 20000; this.master.connect(this.lp); this.lp.connect(c.destination);
+    try { const c = this.ctx = new AudioContext(); this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(c.destination);
       const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; this.noise = b; if (this.region) this.ambient(this.region); } catch { this.ctx = null; }
   }
-  muffle(on) { this.muffled = on; if (this.lp) this.lp.frequency.value = on ? 700 : 20000; } // underwater
   setVol(v) { this.vol = v; if (this.master) this.master.gain.value = v; }
   tone(f, dur, type = 'sine', g = .3, slide = 0) { const c = this.ctx; if (!c) return; const o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.value = f; if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, f + slide), c.currentTime + dur); a.gain.setValueAtTime(g, c.currentTime); a.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur); o.connect(a); a.connect(this.master); o.start(); o.stop(c.currentTime + dur); }
   hiss(dur, g = .3, f = 2000) { const c = this.ctx; if (!c) return; const s = c.createBufferSource(), fl = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; fl.type = 'bandpass'; fl.frequency.value = f; a.gain.setValueAtTime(g, c.currentTime); a.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur); s.connect(fl); fl.connect(a); a.connect(this.master); s.start(); s.stop(c.currentTime + dur); }

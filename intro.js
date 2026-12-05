@@ -1,5 +1,5 @@
 // Intro cinematic, played once after class selection: the player walks toward the castle, a Ring Stayer knocks them out, fade to the
-// drowned dungeon. Real-time scripted (the game is paused during it). There is no skip: it only plays for a save that has not seen it.
+// castle dungeon. Real-time scripted (the game is paused during it). There is no skip: it only plays for a save that has not seen it.
 import * as THREE from 'three';
 import { buildEnemy } from './models.js';
 import { heightAt } from './world.js';
@@ -48,7 +48,7 @@ export class Intro {
       this.rig.cine = { pos, look };
     } else {
       if (!this.moved) { // the guards take the gear; the player wakes up in the dungeon
-        this.moved = true; if (g) { this.w.scene.remove(g.group); this.guard = null; } p.fallAng = 0; p.ownW = [wIndex('Bare Fists')]; p.wi = p.ownW[0]; p.armorIdx = 0; p.kitTaken = false; p.blade.scale.z = p.def.rng; p.introDone = true; this.dungeon.enter();
+        this.moved = true; if (g) { this.w.scene.remove(g.group); this.guard = null; } p.fallAng = 0; p.ownW = [wIndex('Bare Fists')]; p.wi = p.ownW[0]; p.armorIdx = 0; p.ownA = []; p.kitTaken = false; p.blade.scale.z = p.def.rng; p.introDone = true; this.dungeon.enter();
       }
       const k = Math.min(1, (t - SWITCH) / 2); this.rig.cine = { pos: new THREE.Vector3(p.pos.x + .5, p.pos.y + .35 + 1.4 * k, p.pos.z), look: new THREE.Vector3(p.pos.x + 4, p.pos.y + 1.4, p.pos.z) };
     }

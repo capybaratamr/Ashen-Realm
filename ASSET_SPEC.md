@@ -65,3 +65,6 @@ No production model exists. A code-built test sword is kept only as a loader tes
 
 ## Expansion additions (Ring Stayers)
 Ring Stayer models: dark medieval soldier, **black mask over the whole face, distinctive red gloves**, mixed armor and clothing. Deliver three full models with the weapon in the hand, keys `enemy:Ring Stayer (Sword)`, `enemy:Ring Stayer (Axe)`, `enemy:Ring Stayer (Spear)`. Clips: Idle, Walk, Windup, Strike, Recover, Stagger, Die (names exact; see ASSET_PIPELINE.md). Height about 1.9 m, origin at the feet, facing +Z. The game currently uses a placeholder body for them.
+
+## Armor model slots (Hunyuan3D)
+The game wears armor per slot: head, chest, hands (left/right), legs (left/right), 13 sets in total (see armor.js for the names). Placeholders are simple boxes. For final models, deliver each piece fitted to the base character's proportions (about 1.9 m tall, A-pose, origin at the feet, facing +Z), in separate GLBs, keys `armor:<set id>:<slot>`, e.g. `armor:oath:chest`. Chest pieces may include a cape. NOT wired into the game yet: this slot structure is the integration point and will be connected and tested when the first armor GLB exists.

@@ -4,6 +4,7 @@ import { heightAt, clampWorld } from './world.js';
 import { Status, applyHit, COLORS } from './combat.js';
 import { SPELL_BY_ID, castSpell } from './magic.js';
 import { buildKnight } from './models.js';
+import { SLOTS, equipSet, armorIndexOf, buildPiece, ARMOR } from './armor.js';
 import { ModelSlot } from './charmodel.js';
 import { respawnAll, dropMotes, restoreAll } from './progress.js';
 import { WEAPONS, INFUSIONS, SKILLS, STAT0, weaponDamage } from './items.js';
@@ -55,10 +56,10 @@ export class Player {
   constructor(scene) {
     this.pos = new THREE.Vector3(0, 0, 8); this.vel = new THREE.Vector3(); this.face = Math.PI; this.name = 'You'; this.isEnemy = false;
     this.hp = this.maxHp = 100; this.stam = this.maxStam = 100; this.regen = 0; this.poise = this.maxPoise = 35; this.poiseT = 0; this.res = {}; this.slow = 1;
-    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.armorIdx = 2; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.water = false; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
+    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.equip = { head: null, chest: null, hands: null, legs: null }; this.ownA = []; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
     this.state = 'free'; this.t = 0; this.combo = 0; this.mv = null; this.hitDone = false; this.queued = false; this.gcd = 0; this.charge = 0;
     this.iframes = false; this.onGround = true; this.plunge = false; this.dir = new THREE.Vector3(); this.dead = false;
-    const m = buildKnight(); this.mesh = m.group; this.body = m.body; this.arm = m.arm; this.blade = m.blade; this.shield = m.shield; this.legs = m.legs; this.cape = m.cape; this.torsoMat = m.torsoMat; scene.add(this.mesh); this.glb = new ModelSlot(this, 'player', [this.body, ...this.legs]); // NOTE: this.slot is the SPELL slot index
+    const m = buildKnight(); this.mesh = m.group; this.body = m.body; this.arm = m.arm; this.blade = m.blade; this.shield = m.shield; this.legs = m.legs; this.cape = m.cape; this.torsoMat = m.torsoMat; scene.add(this.mesh); this.armorSlots = m.slots; this.capeMat = m.capeMat; this.armorSig = null; this.glb = new ModelSlot(this, 'player', [this.body, ...this.legs]); // NOTE: this.slot is the SPELL slot index
   }
   spend(n) { if (this.stam <= 0) return false; this.stam -= n; this.regen = .8; return true; }
   forward() { return new THREE.Vector3(Math.sin(this.face), 0, Math.cos(this.face)); }
@@ -67,6 +68,15 @@ export class Player {
     let bone = null; slot.root.traverse(o => { if (!bone && o.isBone && /righthand|hand[._-]?r$/i.test(o.name)) bone = o; });
     if (bone) { const h = slot.entry.hand || {}; this.handMount = new THREE.Group(); this.handMount.position.set(...(h.pos || [0, 0, 0])); this.handMount.rotation.set(...(h.rot || [0, 0, 0])); bone.add(this.handMount); }
     else console.warn('[models] player GLB has no right-hand bone; the weapon will be hidden'); this.wmSig = null;
+  }
+  get armorIdx() { const f = this.equip.head; return SLOTS.every(s => this.equip[s] === f) ? armorIndexOf(f) : -1; } // whole-set view of the per-slot equipment (-1 = mixed pieces)
+  set armorIdx(i) { equipSet(this, i); }
+  syncArmorVisual() { // show exactly the worn pieces: an unarmored character shows none
+    const sig = JSON.stringify(this.equip); if (sig === this.armorSig) return; this.armorSig = sig; const sl = this.armorSlots, e = this.equip;
+    for (const k in sl) while (sl[k].children.length) sl[k].remove(sl[k].children[0]);
+    if (e.head) sl.head.add(buildPiece('head', e.head)); if (e.chest) sl.chest.add(buildPiece('chest', e.chest));
+    if (e.hands) { sl.handR.add(buildPiece('hands', e.hands)); sl.handL.add(buildPiece('hands', e.hands)); } if (e.legs) { sl.legL.add(buildPiece('legs', e.legs)); sl.legR.add(buildPiece('legs', e.legs)); }
+    const set = ARMOR.find(a => a.id === e.chest), cape = set && set.cape; this.cape.visible = !!cape; if (cape) this.capeMat.color.setHex(cape);
   }
   syncWeaponModel() { // GLB weapon if loaded (key 'weapon:<name>'), else the procedural blade
     const a = this.ctx && this.ctx.assets, key = 'weapon:' + this.def.name, sig = key + (a && a.has(key)) + (this.handMount ? 'h' : '');
@@ -201,12 +211,12 @@ export class Player {
     if (this.state === 'free' || this.state === 'guard') {
       const g = this.state === 'guard', sp = !g && !this.mounted && K.ShiftLeft && moving && this.stam > 0 && this.onGround;
       if (sp) { sprinting = true; this.stam -= 12 * dt; this.regen = .8; }
-      const speed = (this.mounted ? 10 : g ? 2 : sp ? 7 : cam.target ? 3.6 : 4.2) * this.slow * this.spd * (this.water ? .85 : 1);
+      const speed = (this.mounted ? 10 : g ? 2 : sp ? 7 : cam.target ? 3.6 : 4.2) * this.slow * this.spd;
       if (moving) { vx = wd.x * speed; vz = wd.z * speed; } lockFace();
       if (g && !K.Mouse2) { this.state = 'free'; this.gcd = .3; }
       if (pressed.Space && this.onGround && !(this.noRoll && moving) && this.spend(moving ? 20 : 12)) {
         this.state = moving ? 'roll' : 'back'; this.t = 0; this.snd('roll'); this.dir.copy(moving ? wd : this.forward().negate()); if (moving) this.face = Math.atan2(wd.x, wd.z);
-      } else if (pressed.KeyF && this.onGround && this.spend(15)) { this.vel.y = (this.mounted ? 11 : 8) * (this.water ? 1.1 : 1); this.onGround = false; }
+      } else if (pressed.KeyF && this.onGround && this.spend(15)) { this.vel.y = this.mounted ? 11 : 8; this.onGround = false; }
       else if (pressed.KeyC && this.onGround && this.fp >= SKILLS[this.def.skill].fp && this.spend(10)) { const s = SKILLS[this.def.skill]; this.fp -= s.fp; this.begin({ ...s.mv, skill: 1 }); } // weapon skill
       else if (pressed.Mouse0) {
         const r = this.riposteTarget(world);
@@ -246,7 +256,7 @@ export class Player {
     this.shield.visible = this.state === 'guard'; this.mesh.rotation.z = this.fallAng || (this.state === 'stagger' ? .25 : 0);
     this.blade.material.emissive.setHex(this.state === 'charge' ? 0x884400 : 0);
 
-    const k = Math.min(1, dt * (this.onGround ? 14 : 3)); this.vel.x += (vx - this.vel.x) * k; this.vel.z += (vz - this.vel.z) * k; this.vel.y -= GRAV * this.gmul * (this.water ? .5 : 1) * dt; if (this.water && this.vel.y < -4) this.vel.y = -4; /* underwater: floaty, no hard falls */ // gmul: the Astronomer bends gravity
+    const k = Math.min(1, dt * (this.onGround ? 14 : 3)); this.vel.x += (vx - this.vel.x) * k; this.vel.z += (vz - this.vel.z) * k; this.vel.y -= GRAV * this.gmul * dt; // gmul: the Astronomer bends gravity
     const gx = heightAt(this.pos.x + .5, this.pos.z) - heightAt(this.pos.x - .5, this.pos.z), gz = heightAt(this.pos.x, this.pos.z + .5) - heightAt(this.pos.x, this.pos.z - .5);
     if (this.onGround && Math.hypot(gx, gz) > .85) { this.vel.x -= gx * 60 * dt; this.vel.z -= gz * 60 * dt; } // too steep: slide
     this.pos.addScaledVector(this.vel, dt);
@@ -262,7 +272,7 @@ export class Player {
     } else if (this.pos.y > gh + .05) this.onGround = false;
     if (this.pos.y < -40) this.takeDamage(999);
     if (!sprinting && this.regen <= 0 && ['free', 'roll', 'back'].includes(this.state)) this.stam = Math.min(this.maxStam, this.stam + 28 * dt * this.slow * this.regenMul);
-    this.regen -= dt; this.syncWeaponModel(); this.driveModel(dt); this.walk(dt); this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.face;
+    this.regen -= dt; this.syncArmorVisual(); this.syncWeaponModel(); this.driveModel(dt); this.walk(dt); this.mesh.position.copy(this.pos); this.mesh.rotation.y = this.face;
     for (const k in pressed) delete pressed[k];
   }
 }

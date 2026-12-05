@@ -5,7 +5,7 @@ import { isTyping } from './util.js';
 import { INTRO as LORE } from './lore.js'; // story text lives in lore.js
 const CONTROLS = 'WASD move · Mouse camera · Shift sprint · Space roll/backstep · F jump\nLeft click attack/combo · E or Ctrl + hold Left click = charged heavy (slower, hits harder) · Right click guard (raise just before a hit to parry, then left click = riposte)\nQ lock-on · R switch target · 1/2 weapon · C weapon skill\nT cast spell (hold for some) · Z next spell · M memorize spells\nV Crimson flask (heal) · B Cerulean flask (FP) · G rest at a beacon (armor, flasks, fast travel)\nY mount/dismount · N full map · G open chests / pull levers (hit suspicious walls) · P save/load · H help · K skip tutorial · Esc pause/settings';
 const STEPS = [
-  { t: 'You wake in a flooded cell. The water slows you and softens your jumps. Move with W A S D and look with the mouse.', done: g => g.moved > 5 },
+  { t: 'You wake in a cold, dark cell. Move with W A S D and look with the mouse.', done: g => g.moved > 5 },
   { t: 'Something in the wall looks loose. Walk up to the glowing stone and press G.', done: g => g.p.keyItems.includes('cell_key') },
   { t: 'Go to the cell door and press G to unlock it.', done: g => g.p.opened.includes('cell') },
   { t: 'The guards took your gear. Look for it in the room north of the corridor, and press G at the chests.', done: g => g.p.kitTaken },
@@ -33,7 +33,7 @@ export class Guide {
     });
     let seenIntro = false; try { seenIntro = localStorage.getItem('ashenrealm.intro'); } catch { } if (!seenIntro) this.show(true);
   }
-  objective() { const n = this.p.litBeacons.length; if (!this.p.dungeonDone) return 'Escape the drowned dungeon beneath the castle.'; if (!this.p.bossesDown.includes('gate')) return 'Escape Hollow Keep: defeat Orsolt, Warden of the Hollow Gate, in the great hall to the north.'; return this.p.tut < STEPS.length ? 'Learn the basics (follow the prompts at the bottom).' : n < 6 ? `Light every beacon: ${n}/6. Each land has one. Travel outward from the Hollow, fight its guardian (bosses felled ${this.p.bossesDown.length}/9), and rest at it with G.` : 'All six beacons are lit. The observatory gate far to the north is open: face the Fallen Astronomer.'; }
+  objective() { const n = this.p.litBeacons.length; if (!this.p.dungeonDone) return 'Escape the dungeon beneath the castle.'; if (!this.p.bossesDown.includes('gate')) return 'Escape Hollow Keep: defeat Orsolt, Warden of the Hollow Gate, in the great hall to the north.'; return this.p.tut < STEPS.length ? 'Learn the basics (follow the prompts at the bottom).' : n < 6 ? `Light every beacon: ${n}/6. Each land has one. Travel outward from the Hollow, fight its guardian (bosses felled ${this.p.bossesDown.length}/9), and rest at it with G.` : 'All six beacons are lit. The observatory gate far to the north is open: face the Fallen Astronomer.'; }
   show(first) { this.open = true; this.ui.menu = true; document.exitPointerLock(); this.over.style.display = 'block'; this.over.innerHTML = `<h1 style="letter-spacing:6px">ASHEN REALM</h1><p>${LORE}</p><h3>Your goal</h3><p>${this.objective()}</p><h3>Controls</h3><pre style="font-family:inherit;white-space:pre-wrap">${CONTROLS}</pre><p><b>Press Enter${first ? '' : ' or H'} to ${first ? 'begin' : 'close'}, then click the game to capture the mouse.</b></p>`; }
   hide() { this.open = false; this.ui.menu = false; this.over.style.display = 'none'; try { localStorage.setItem('ashenrealm.intro', '1'); } catch { } }
   update(dt, rig) {

@@ -55,13 +55,13 @@ export class Extras {
     c.textAlign = 'left'; c.fillText('N to close · ☠ boss · gold = lit beacon · north is up', 10, 548);
   }
   update(dt) {
-    const p = this.p, w = this.w, R = regionAt(p.pos.x, p.pos.z), type = R.id === 'marsh' || R.id === 'forest' ? 'rain' : R.id === 'monastery' ? 'snow' : R.id === 'glass' ? null : R.id === 'dungeon' ? 'bubbles' : 'ash';
+    const p = this.p, w = this.w, R = regionAt(p.pos.x, p.pos.z), type = R.id === 'marsh' || R.id === 'forest' ? 'rain' : R.id === 'monastery' ? 'snow' : R.id === 'glass' || R.id === 'dungeon' ? null : 'ash';
     this.wpts.visible = !!type; // weather: rain (marsh, forest), snow (monastery), ash (hollow, clock), none in the desert
     if (type) {
-      const v = { rain: 22, snow: 2.5, ash: 1.2, bubbles: -2.2 }[type]; this.wmat.color.setHex({ rain: 0x9ab8d8, snow: 0xffffff, ash: 0x999999, bubbles: 0x9fe8ff }[type]); this.wmat.size = type === 'rain' ? .07 : .16;
+      const v = { rain: 22, snow: 2.5, ash: 1.2 }[type]; this.wmat.color.setHex({ rain: 0x9ab8d8, snow: 0xffffff, ash: 0x999999 }[type]); this.wmat.size = type === 'rain' ? .07 : .16;
       for (let i = 0; i < this.wp.length; i += 3) {
         this.wp[i + 1] -= v * dt; if (type !== 'rain') this.wp[i] += Math.sin(this.wp[i + 1] * .8 + i) * dt * .6;
-        if ((type === 'bubbles' ? this.wp[i + 1] > p.pos.y + 8 : this.wp[i + 1] < p.pos.y - 3) || Math.abs(this.wp[i] - p.pos.x) > 26 || Math.abs(this.wp[i + 2] - p.pos.z) > 26) { this.wp[i] = p.pos.x + (Math.random() - .5) * 50; this.wp[i + 1] = type === 'bubbles' ? p.pos.y - 1 + Math.random() * 3 : p.pos.y + 10 + Math.random() * 10; this.wp[i + 2] = p.pos.z + (Math.random() - .5) * 50; }
+        if (this.wp[i + 1] < p.pos.y - 3 || Math.abs(this.wp[i] - p.pos.x) > 26 || Math.abs(this.wp[i + 2] - p.pos.z) > 26) { this.wp[i] = p.pos.x + (Math.random() - .5) * 50; this.wp[i + 1] = p.pos.y + 10 + Math.random() * 10; this.wp[i + 2] = p.pos.z + (Math.random() - .5) * 50; }
       }
       this.wpts.geometry.attributes.position.needsUpdate = true;
     }

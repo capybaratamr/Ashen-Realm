@@ -3,20 +3,19 @@ import * as THREE from 'three';
 const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .7, metalness: .2, ...o });
 const box = (w, h, d, mat, x, y, z, p) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); p.add(m); return m; };
 const ball = (r, mat, x, y, z, p) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), mat); m.position.set(x, y, z); p.add(m); return m; };
-export function buildKnight() {
+export function buildKnight() { // the UNARMORED character: plain clothes and skin. Armor pieces are added on top by armor.js (Player.syncArmorVisual)
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const steel = M(0x8a94a8, { metalness: .6, roughness: .4 }), cloth = M(0x2a3350), torsoMat = M(0x7a5a3a), dark = M(0x1a1c24);
-  const legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .18, .9, 0); box(.24, .55, .26, cloth, 0, -.28, 0, l); box(.28, .4, .3, steel, 0, -.7, .02, l); g.add(l); return l; });
-  box(.72, .78, .42, torsoMat, 0, 1.3, 0, body); box(.78, .14, .46, dark, 0, .95, 0, body); box(.5, .3, .1, steel, 0, 1.5, .24, body); // chest, belt, breastplate
-  ball(.24, steel, 0, 1.95, 0, body); box(.3, .06, .1, new THREE.MeshBasicMaterial({ color: 0xffb347 }), 0, 1.98, .2, body); // helmet + glowing visor
-  const plume = new THREE.Mesh(new THREE.ConeGeometry(.08, .4, 6), M(0x8a1c24)); plume.position.set(0, 2.28, -.05); body.add(plume);
-  [-1, 1].forEach(s => ball(.2, steel, s * .5, 1.62, 0, body)); // shoulder pads
-  const cape = new THREE.Group(); cape.position.set(0, 1.62, -.24); const cm = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.2), M(0x7a1c24, { side: THREE.DoubleSide })); cm.position.y = -.6; cape.add(cm); body.add(cape);
-  const arm = new THREE.Group(); arm.position.set(.55, 1.5, 0); box(.18, .6, .18, steel, 0, -.3, 0, arm);
+  const skin = M(0xc49a78), shirt = M(0x55524c), pants = M(0x3a3834), capeMat = M(0x7a1c24, { side: THREE.DoubleSide });
+  const legs = [-1, 1].map(s => { const l = new THREE.Group(); l.position.set(s * .18, .9, 0); box(.24, .55, .26, pants, 0, -.28, 0, l); box(.22, .4, .24, pants, 0, -.7, 0, l); box(.24, .1, .32, skin, 0, -.92, .03, l); g.add(l); return l; });
+  box(.72, .78, .42, shirt, 0, 1.3, 0, body); box(.74, .1, .44, pants, 0, .95, 0, body); ball(.22, skin, 0, 1.95, 0, body); box(.12, .12, .12, skin, 0, 1.72, 0, body); // torso, belt, head, neck
+  const cape = new THREE.Group(); cape.position.set(0, 1.62, -.24); const cm = new THREE.Mesh(new THREE.PlaneGeometry(.7, 1.2), capeMat); cm.position.y = -.6; cape.add(cm); cape.visible = false; body.add(cape); // shown only with a cape-bearing chest piece
+  const arm = new THREE.Group(); arm.position.set(.55, 1.5, 0); box(.18, .6, .18, shirt, 0, -.3, 0, arm); box(.16, .14, .16, skin, 0, -.62, 0, arm);
   const blade = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, 1.3), new THREE.MeshStandardMaterial({ color: 0xcfd4dc, metalness: .8, roughness: .3 })); blade.position.set(0, -.6, .75); arm.add(blade); body.add(arm);
-  box(.18, .6, .18, steel, -.55, 1.2, 0, body);
+  box(.18, .6, .18, shirt, -.55, 1.2, 0, body); box(.16, .14, .16, skin, -.55, .86, 0, body);
   const shield = new THREE.Mesh(new THREE.BoxGeometry(.1, .9, .7), M(0x8a6a3a)); shield.position.set(-.55, 1.2, .35); shield.visible = false; body.add(shield);
-  return { group: g, body, arm, blade, shield, legs, cape, torsoMat };
+  const anchor = (par, x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
+  const slots = { head: anchor(body, 0, 1.95, 0), chest: anchor(body, 0, 0, 0), handR: anchor(arm, 0, -.46, 0), handL: anchor(body, -.55, 1.02, 0), legL: anchor(legs[0], 0, 0, 0), legR: anchor(legs[1], 0, 0, 0) };
+  return { group: g, body, arm, blade, shield, legs, cape, capeMat, torsoMat: shirt, slots };
 }
 const LOOK = {
   'Husk Soldier': { sc: 1, torso: [.8, .9, .5], glow: 0xff3030, weapon: 'sword', helm: 1, shield: 1 },

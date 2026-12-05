@@ -57,3 +57,9 @@
 - NEW: Ctrl + Left click = charged strong attack (tap = slower, ~2.8x damage; hold up to ~4.4x). E charge unchanged
 - NEW: underwater rules inside the dungeon: floaty jumps, slower walking, no fall damage, rising bubbles, muffled sound, teal fog
 - Tests: 28 self-test scenarios + 21 action scenarios in the Node harness (fake Three.js), all passing. Found and fixed by them: a cell door whose wall end-caps left only a 0.4 m gap
+## Correction and armor round
+- REMOVED all underwater features from the dungeon (teal fog and sky, bubbles, floaty jumps, slower walking, no fall damage, muffled sound, seaweed/coral/water surface/light shafts). The dungeon is now dark underground stone with torches and a stone ceiling; only your lantern lights it. A test now checks jump time and walking speed inside equal those outside
+- NEW armor system (armor.js): equipment is per slot (head, chest, hands, legs); 13 sets x 4 slots, each with a simple placeholder model; the 8 classes each wear a DIFFERENT set (Oathsworn Plate, Silkblade Leathers, Ironhide Harness, Starweave Robes, Vesper Vestments, Hunter's Garb, Moonthread Wraps, Traveler's Coat); stats are summed from the worn pieces
+- The base character no longer has armor built into its body: unarmored = plain clothes and skin; each worn piece (and a cape, where the set has one) appears only when equipped
+- Armor is no longer free: you own only your class set (returned in the dungeon); the pillar menu lists only owned pieces per slot; armor pieces can drop from chests and enemies; pieces from different sets can be mixed; duplicates become motes
+- Saves store per-slot equipment and owned pieces; older saves load their old set as owned pieces
