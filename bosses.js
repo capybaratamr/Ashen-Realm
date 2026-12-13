@@ -142,8 +142,8 @@ class Boss {
     }
     const ax = p.pos.x - this.d.x, az = p.pos.z - this.d.z, ar = Math.hypot(ax, az) || 1;
     if (!this.active) {
-      if (this.d.g === 'gate' && !p.opened.includes('throne-gate')) return;
-      if (this.d.g !== 'gate' && !p.opened.includes('boss-challenge:' + this.d.id)) return;
+      if (this.d.id === 'gate' && !p.opened.includes('throne-gate')) return;
+      if (this.d.id !== 'gate' && !p.opened.includes('boss-challenge:' + this.d.id)) return;
       if (this.d.g === 'astro' && !REQUIRED_BEACONS.every(name => p.litBeacons.includes(name))) return;
       if (ar < this.d.r * .7 && !p.dead) this.wantIntro = true; return;
     }
