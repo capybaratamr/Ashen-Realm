@@ -41,7 +41,7 @@ Pose line for characters: "Full body, A-pose, arms slightly away from the body, 
 9. Lantern Stalker: lanky forest predator with antlers, mossy dark-green hide, glowing amber eyes, holding a lantern on a pole.
 
 **Bosses (9)** (names may change in the lore; these describe the visuals)
-1. Gate Warden: 3.8 m armored gatekeeper in dull grey plate, ring of huge iron keys at the belt, tower shield, massive sword, closed helm.
+1. Pargillion, the Soot: very slender ash creature, about 3.8 m tall at full scale, unsettling and fast rather than armored; elongated limbs, a narrow featureless soot mask, tiny ember-red eyes, a tapering body of layered black ash, and torn smoke-like veils. No shield or heavy plate. Keep the silhouette thin from every angle so it reads clearly in the throne-room arena.
 2. Tidal Colossus: 6 m drowned giant encrusted with coral and kelp, water streaming from its body, sunken ship fragments embedded in its back.
 3. Clockwork Queen: 4 m regal automaton in a brass gear-dress, crown made of clock hands, porcelain mask face, elegant but menacing.
 4. Glass-Winged Knight: slender knight in crystalline armor with large translucent glass wings, a long thin blade, prismatic glints.

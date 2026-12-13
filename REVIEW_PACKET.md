@@ -72,3 +72,12 @@ Known remaining issues: the Stranger stands in the OLD Hollow Keep courtyard (th
 - Rootgate Cave now opens into a separate underground room with its own patrol, elite, torch lighting, return point, and hidden equipment/flask reward.
 - Repeated regional scenery uses InstancedMesh when Three.js supports it, with individual-mesh fallback. The larger terrain still needs a real-browser performance and visual pass.
 - This revision was reviewed by source inspection only. No tests, build checks, or browser checks were run.
+
+## Hollow Keep / Part 8 implementation (2026-12-13)
+
+- Castle geometry now uses connected wall segments with corrected yaw, crenellated parapets, a north gate, and a paved enclosed town courtyard. Pargillion's arena is inside a roofed, spired great hall behind a portcullis, within a separately fortified keep with gate towers. Town buildings, gates, towers, landmark walls, and props have collision coverage.
+- The old `gate` save key remains stable. A saved Orsolt victory without `throne-gate` is cleared so existing saves still encounter Pargillion; a Pargillion victory keeps both fields and opens the outer gate.
+- Pargillion is a custom procedural placeholder pending the Hunyuan model. His throne-room entrance is deliberate, his fast flurry applies bleed, and his guaranteed reward is `Death`. Other bosses also require an explicit challenge interaction.
+- The Sable Bridge now has a deck-level walking surface that blends into the bank heights, and the King's Road passes over it. Player circle collision resolves repeatedly and handles exact-center contacts.
+- Phase Step checks the full teleport path against world colliders and stops before walls and buildings.
+- Source review only. No tests, build checks, syntax checks, or browser checks were run for this revision. Rendering, visual overlap, combat balance, and Windows browser input remain unverified.

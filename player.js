@@ -1,6 +1,6 @@
 // Player + orbit camera. State machine: free | roll | back | attack. Combat hit logic is inline for now (see TODO: move to combat.js).
 import * as THREE from 'three';
-import { heightAt, clampWorld } from './world.js';
+import { walkHeightAt, clampWorld } from './world.js';
 import { Status, applyHit, COLORS } from './combat.js';
 import { SPELL_BY_ID, castSpell } from './magic.js';
 import { buildKnight } from './models.js';
@@ -9,6 +9,7 @@ import { ModelSlot } from './charmodel.js';
 import { respawnAll, dropMotes, restoreAll } from './progress.js';
 import { WEAPONS, INFUSIONS, SKILLS, STAT0, weaponDamage } from './items.js';
 import { START } from './regions.js';
+import { pushOut } from './util.js';
 const K = {}, pressed = {};
 addEventListener('keydown', e => { if (!e.repeat) pressed[e.code] = true; K[e.code] = true; });
 addEventListener('keyup', e => K[e.code] = false);
@@ -17,7 +18,7 @@ addEventListener('mousedown', e => { if (document.pointerLockElement || globalTh
 addEventListener('mouseup', e => K['Mouse' + e.button] = false);
 addEventListener('contextmenu', e => e.preventDefault());
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const GRAV = 22, V = new THREE.Vector3();
+const GRAV = 22, V = new THREE.Vector3(), OLD_POS = new THREE.Vector3();
 
 export class CameraRig { // third-person orbit camera with soft lock-on
   constructor(cam, dom) {
@@ -34,7 +35,7 @@ export class CameraRig { // third-person orbit camera with soft lock-on
     }
     const f = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
     const look = pl.pos.clone().add(new THREE.Vector3(0, pl.mounted ? 2.1 : 1.5, 0)), p = look.clone().addScaledVector(f, this.dist);
-    p.y = Math.max(p.y, heightAt(p.x, p.z) + .6); // don't clip below terrain
+    p.y = Math.max(p.y, walkHeightAt(p.x, p.z) + .6); // keep the camera above bridges and terrain
     if (fx.shake > 0) { p.x += (Math.random() - .5) * fx.shake * (fx.shakeMul ?? 1); p.y += (Math.random() - .5) * fx.shake * (fx.shakeMul ?? 1); fx.shake = Math.max(0, fx.shake - dt * 2); }
     this.cam.position.copy(p); this.cam.lookAt(look);
   }
@@ -202,7 +203,7 @@ export class Player {
     if ((pressed.Digit1 || pressed.Digit2) && this.state === 'free') { const o = this.ownW, i = o.indexOf(this.wi); if (o.length) this.wi = o[i < 0 ? 0 : (i + (pressed.Digit2 ? 1 : o.length - 1)) % o.length]; /* only weapons you own */ this.blade.scale.z = this.def.rng; this.blade.visible = this.def.cat !== 'shield'; } // prev/next weapon
     this.status.update(dt); this.gcd -= dt; this.t += dt; this.iframes = false; this.aim = cam.target;
     this.fp = Math.min(this.maxFp, this.fp + .6 * dt); this.buff -= dt; if ((this.ward -= dt) > 0) this.iframes = true; // slow FP regen until flasks exist (Phase 5)
-    this.nearSmith = Math.hypot(this.pos.x - 30, this.pos.z + 270) < 4; // smith anvil: X infuse, U upgrade
+    const smith = this.world?.smith || { x: 30, z: -344 }; this.nearSmith = Math.hypot(this.pos.x - smith.x, this.pos.z - smith.z) < 4; // smith anvil: X infuse, U upgrade
     if (this.nearSmith) { if (pressed.KeyX && this.motes >= 100) { this.motes -= 100; this.inf = (this.inf + 1) % INFUSIONS.length; } // smith: infusing costs 100 motes
       if (pressed.KeyU && this.wlvl < 10 && this.motes >= 150 * (this.wlvl + 1)) { this.motes -= 150 * (this.wlvl + 1); this.wlvl++; } } // upgrading costs 150 x next level (this closes the nearSmith block) }
     if (pressed.KeyZ) this.slot = (this.slot + 1) % this.slots.length;
@@ -260,12 +261,11 @@ export class Player {
     this.blade.material.emissive.setHex(this.state === 'charge' ? 0x884400 : 0);
 
     const k = Math.min(1, dt * (this.onGround ? 14 : 3)); this.vel.x += (vx - this.vel.x) * k; this.vel.z += (vz - this.vel.z) * k; this.vel.y -= GRAV * this.gmul * dt; // gmul: the Astronomer bends gravity
-    const gx = heightAt(this.pos.x + .5, this.pos.z) - heightAt(this.pos.x - .5, this.pos.z), gz = heightAt(this.pos.x, this.pos.z + .5) - heightAt(this.pos.x, this.pos.z - .5);
+    const gx = walkHeightAt(this.pos.x + .5, this.pos.z) - walkHeightAt(this.pos.x - .5, this.pos.z), gz = walkHeightAt(this.pos.x, this.pos.z + .5) - walkHeightAt(this.pos.x, this.pos.z - .5);
     if (this.onGround && Math.hypot(gx, gz) > .85) { this.vel.x -= gx * 60 * dt; this.vel.z -= gz * 60 * dt; } // too steep: slide
-    this.pos.addScaledVector(this.vel, dt);
-    for (const o of world.colliders) { const dx = this.pos.x - o.x, dz = this.pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + .4; if (d < m && d > 1e-4) { this.pos.x = o.x + dx / d * m; this.pos.z = o.z + dz / d * m; } }
+    OLD_POS.copy(this.pos); this.pos.addScaledVector(this.vel, dt); pushOut(this.pos, world.colliders, .45, OLD_POS);
     clampWorld(this.pos);
-    const gh = heightAt(this.pos.x, this.pos.z);
+    const gh = walkHeightAt(this.pos.x, this.pos.z);
     if (this.pos.y <= gh) {
       if (!this.onGround) {
         if (this.plunge) { this.plunge = false; fx.shake = .5; fx.hitstop = .08; this.swing(world, { amt: 40, poise: 70, range: 3.5 }, true); this.ctx.particles.burst(this.pos.clone(), 0xccbb99, 24, 6); }

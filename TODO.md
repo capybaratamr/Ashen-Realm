@@ -7,10 +7,10 @@
 - [~] 6 Piece-by-piece armor: per-slot equipment, 13 placeholder sets, class-specific sets, owned-piece menu, armor drops and bare character are implemented. LEFT = per-enemy loot tables, quest/boss/hidden-location armor rewards, balance, Hunyuan3D models in the same slots
 - [x] 7 Expanded irregular south-to-north continent, with the keep and market on its southern cape
 - [x] 8 Persistent fog-of-war, discovered landmarks, and northward story objectives
-- [x] 9 Enlarged Hollow Keep, its northern gate, southern-cape market, and town approach
+- [x] 9 Enlarged Hollow Keep with connected battlements, a fortified great hall and keep towers for Pargillion, and an enclosed town with market, inn, smith, chapel, barracks, and stable
 - [~] 10 Three Ring Stayer weapon variants exist. LEFT = place and balance their stronger variants in harder areas
-- [ ] 11 Pargillion, The Soot + throne-room arena + weapon Death (today: Orsolt in the great hall)
-- [ ] 12 Castle exit gate tied to Pargillion
+- [x] 11 Pargillion, the Soot: deliberate throne-gate entry, custom ash placeholder, multi-hit bleed flurry, and guaranteed Death weapon
+- [x] 12 Castle exit gate stays sealed until Pargillion falls
 - [x] 13 Nine biomes, rivers, lakes, roads, 22 discoverable sites, enemy camps, elites, caches, and Rootgate's secret cave are in
 - [~] 14 Boss arenas are spread through the continent and protected from pillar sanctuaries. LEFT = build and visually review distinct arena environments
 - [~] 15 Landmark clues, the Mourners' Chapel brazier side objective, and the Northstar gate objective are in. LEFT = add multi-step quests, merchants, and the King

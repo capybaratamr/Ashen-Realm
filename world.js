@@ -36,7 +36,23 @@ export function heightAt(x, z) {
   for (const river of RIVERS) { const d = lineDistance(x, z, river.points), half = river.width * .5; if (d < half + 12) h -= 4.8 * Math.pow(1 - smooth((d - half) / 12), 2); }
   for (const lake of LAKES) { const d = Math.hypot(x - lake.x, z - lake.z); if (d < lake.r + 22) h -= 9 * (1 - smooth((d - lake.r) / 22)); }
   const shore = smooth(distanceToCoast(x, z) / 42);
-  return WORLD.sea + (h - WORLD.sea) * shore;
+  const natural = WORLD.sea + (h - WORLD.sea) * shore;
+  const dCastle = Math.hypot(x - CASTLE.x, z - CASTLE.z);
+  const terrace = 1 - smooth((dCastle - 94) / 34);
+  return natural + (-1.2 - natural) * terrace;
+}
+
+const BRIDGES = LANDMARKS.filter(l => l.type === 'bridge' && l.walkable);
+export function walkHeightAt(x, z) {
+  let y = heightAt(x, z);
+  for (const b of BRIDGES) {
+    const dx = Math.abs(x - b.x), dz = Math.abs(z - b.z);
+    if (dx > 18 || dz > 11) continue;
+    const deck = (heightAt(b.x, b.z - 10) + heightAt(b.x, b.z + 10)) * .5 + .18;
+    const along = 1 - smooth((dx - 15) / 3), across = 1 - smooth((dz - 4) / 7), weight = along * across;
+    y += (deck - y) * weight;
+  }
+  return y;
 }
 
 export const BOUND = WORLD.max;
@@ -60,7 +76,7 @@ function makeRoadRibbon(scene, road) {
     const a = road.points[i], b = road.points[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz), steps = Math.max(2, Math.ceil(len / 10)), px = -dz / len, pz = dx / len;
     for (let j = 0; j <= steps; j++) {
       if (i && j === 0) continue;
-      const t = j / steps, x = a[0] + dx * t, z = a[1] + dz * t, y = heightAt(x, z) + .1;
+      const t = j / steps, x = a[0] + dx * t, z = a[1] + dz * t, y = walkHeightAt(x, z) + .12;
       positions.push(x + px * width, y, z + pz * width, x - px * width, y, z - pz * width);
       if (positions.length > 6) { const n = positions.length / 3 - 2; indices.push(n - 2, n - 1, n, n - 1, n + 1, n); }
     }
@@ -77,14 +93,31 @@ function buildLandmark(scene, colliders, site, materials, geometries) {
   };
   const stone = 0x625f5a, dark = 0x383940, wood = 0x49372c, roof = 0x332b2a;
   if (type === 'village') {
-    for (const [dx, dz, s] of [[-8, -5, 1], [7, -7, .8], [-3, 9, .7], [12, 5, .62]]) { add('box', wood, dx, 2.2 * s, dz, 5 * s, 4.4 * s, 4.6 * s); add('cone', roof, dx, 5.3 * s, dz, 4.3 * s, 2.4 * s, 4.2 * s, Math.PI / 4); }
-    colliders.push({ x, z, r: 8 });
+    if (site.id === 'ironwake-market') return; // its stalls and houses are built as part of the enclosed castle town
+    const houses = [[-8, -5, 1], [7, -7, .8], [-3, 9, .7], [12, 5, .62]];
+    for (const [dx, dz, s] of houses) {
+      add('box', wood, dx, 2.2 * s, dz, 5 * s, 4.4 * s, 4.6 * s); add('cone', roof, dx, 5.3 * s, dz, 4.3 * s, 2.4 * s, 4.2 * s, Math.PI / 4);
+      colliders.push({ x: x + dx, z: z + dz, r: 3.5 * s });
+    }
   } else if (type === 'bridge') {
-    add('box', 0x655d51, 0, 6.1, 0, 32, .7, 9); for (const side of [-1, 1]) for (const dx of [-12, 0, 12]) add('cylinder', 0x51483d, dx, 7.1, side * 3.8, .8, 2.2, .8);
-    colliders.push({ x, z, r: 5 });
+    if (site.id === 'sable-bridge') {
+      const deck = (heightAt(x, z - 10) + heightAt(x, z + 10)) * .5 + .18;
+      add('box', 0x655d51, 0, deck - y - .4, 0, 32, .8, 9);
+      for (const side of [-1, 1]) {
+        add('box', 0x51483d, 0, deck - y + 1.05, side * 4.25, 32, 1.1, .42);
+        for (const dx of [-14, -7, 0, 7, 14]) add('cylinder', 0x51483d, dx, deck - y + .65, side * 4.25, .42, 1.3, .42);
+        for (let dx = -15; dx <= 15; dx += 2) colliders.push({ x: x + dx, z: z + side * 4.25, r: .38 });
+      }
+      for (const dx of [-8, 8]) add('cylinder', 0x51483d, dx, deck - y - 1.4, 0, 1, 3.2, 1);
+    } else {
+      add('box', 0x655d51, -5, .05, 0, 18, .65, 8);
+      add('box', 0x51483d, -5, .95, -3.8, 18, 1.1, .4); add('box', 0x51483d, -5, .95, 3.8, 18, 1.1, .4);
+      add('box', 0x51483d, 8, -1.2, 1.5, 10, .55, 6, .2);
+      for (const dx of [-12, -6, 0]) add('cylinder', 0x51483d, dx, -.55, 0, .42, 1.2, .42);
+    }
   } else if (type === 'camp') {
-    for (const [dx, dz, c] of [[-5, -3, 0x705b49], [6, 3, 0x4a5551]]) { add('cone', c, dx, 2.1, dz, 3.3, 4.2, 3.3, Math.PI / 4); }
-    add('sphere', 0xff7b32, 0, .55, 0, .65, .8, .65, 0, 0xff3a10); colliders.push({ x: x - 5, z: z - 3, r: 2.5 });
+    for (const [dx, dz, c] of [[-5, -3, 0x705b49], [6, 3, 0x4a5551]]) { add('cone', c, dx, 2.1, dz, 3.3, 4.2, 3.3, Math.PI / 4); colliders.push({ x: x + dx, z: z + dz, r: 2.2 }); }
+    add('sphere', 0xff7b32, 0, .55, 0, .65, .8, .65, 0, 0xff3a10); colliders.push({ x, z, r: 1.4 });
   } else if (type === 'watchtower') {
     add('cylinder', stone, 0, 9, 0, 5, 18, 5); add('cone', dark, 0, 19.2, 0, 6, 4.5, 6); add('torus', 0x927e61, 0, 10, 0, 5.4, .6, 5.4); colliders.push({ x, z, r: 4 });
   } else if (type === 'cave') {
@@ -94,7 +127,11 @@ function buildLandmark(scene, colliders, site, materials, geometries) {
     for (const [dx, dz] of [[-7, -5], [7, -5], [-7, 5], [7, 5]]) { add('cylinder', stone, dx, 4.5, dz, 1.4, 7.4, 1.4); if (type === 'ruins') add('box', dark, dx * .5, 8.1, dz, 7, .9, 1.2, .18); colliders.push({ x: x + dx, z: z + dz, r: .9 }); }
     add('box', type === 'ruins' ? 0x9c7443 : 0x756a59, 0, 2.2, 0, 2.2, 2.8, 2.2, 0, 0x201309);
   } else if (type === 'fortress') {
-    for (const [dx, dz, sx, sz] of [[0, -12, 24, 3], [0, 12, 24, 3], [-12, 0, 3, 24], [12, 0, 3, 24]]) add('box', stone, dx, 3.5, dz, sx, 7, sz);
+    for (const [dx, dz, sx, sz] of [[0, -12, 24, 3], [0, 12, 24, 3], [-12, 0, 3, 24], [12, 0, 3, 24]]) {
+      add('box', stone, dx, 3.5, dz, sx, 7, sz);
+      const len = Math.max(sx, sz), n = Math.ceil(len / 3), horizontal = sz === 3;
+      for (let i = 0; i <= n; i++) { const q = -len / 2 + len * i / n; colliders.push({ x: x + dx + (horizontal ? q : 0), z: z + dz + (horizontal ? 0 : q), r: 1.65 }); }
+    }
     for (const [dx, dz] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) { add('cylinder', dark, dx, 7, dz, 2.6, 14, 2.6); add('cone', stone, dx, 15, dz, 3, 3, 3); colliders.push({ x: x + dx, z: z + dz, r: 2.5 }); }
   } else if (type === 'pass') {
     for (let i = 0; i < 5; i++) { const side = i % 2 ? 1 : -1, dz = -18 + i * 9; add('cone', 0x54585b, side * (9 + i % 3), 10 + i % 3 * 2, dz, 10, 20 + i % 3 * 5, 8, .2); colliders.push({ x: x + side * 9, z: z + dz, r: 4 }); }
@@ -190,11 +227,10 @@ export function buildWorld(scene) {
     if (site.elite && !isSafeZone(site.x, site.z, 45)) spawnEnemy(site.elite, site.x + 15, site.z + 9, { elite: true, title: 'Ashbound ' + site.elite, scale: 1.3 });
   }
 
-  // A few outer-road clues and a smith's anvil near the first northern approach.
-  for (const [x, z] of [[-17, -222], [22, -221], [51, -220], [77, -215]]) { const y = heightAt(x, z); mk('box', 0x463a31, x, y + 1.3, z, 3.6, 2.6, 3.2); mk('cone', 0x302a27, x, y + 3.2, z, 3.4, 1.6, 3.2, 0, Math.PI / 4); }
-  const anvil = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 1), new THREE.MeshStandardMaterial({ color: 0x333840, metalness: .28 })); anvil.position.set(30, heightAt(30, -270) + .6, -270); scene.add(anvil); colliders.push({ x: 30, z: -270, r: 1 });
+  // The smith's anvil sits outside his house along the town's south lane.
+  const anvil = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 1), new THREE.MeshStandardMaterial({ color: 0x333840, metalness: .28 })); anvil.position.set(40, heightAt(40, -352) + .6, -352); scene.add(anvil); colliders.push({ x: 40, z: -352, r: 1.2 });
 
-  const world = { colliders, enemies, smith: { x: 30, z: -270 }, sun, hemi, safeZones: BEACONS, landmarks: LANDMARKS, waterLevel: WORLD.sea };
+  const world = { colliders, enemies, smith: { x: 40, z: -352 }, sun, hemi, safeZones: BEACONS, landmarks: LANDMARKS, waterLevel: WORLD.sea };
   world.inSafeZone = (x, z, padding = 0) => isSafeZone(x, z, padding);
   world.update = dt => {
     const player = world.player;

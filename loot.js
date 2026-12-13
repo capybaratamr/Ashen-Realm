@@ -4,7 +4,7 @@ import { WEAPONS } from './items.js';
 import { ARMOR, SLOTS, pieceName } from './armor.js';
 import { SPELLS, SPELL_BY_ID } from './magic.js';
 export const wIndex = name => WEAPONS.findIndex(w => w.name === name);
-export const RESERVED = ['w:Anvilfall Hammer', 'w:Cinderlash', 'w:Bulwark Door', 'w:Gale Pike', 'w:Bare Fists', 's:familiar', 's:hound', 's:renew', 's:aegis']; // held back as quest rewards for Phase 9
+export const RESERVED = ['w:Anvilfall Hammer', 'w:Cinderlash', 'w:Bulwark Door', 'w:Gale Pike', 'w:Bare Fists', 'w:Death', 's:familiar', 's:hound', 's:renew', 's:aegis']; // reserved for Pargillion's guaranteed drop or quest rewards
 export function pool(p) { // everything the player does not own yet (and that is not quest-reserved)
   const out = [];
   for (const w of WEAPONS) if (!p.ownW.includes(wIndex(w.name)) && !RESERVED.includes('w:' + w.name)) out.push('w:' + w.name);

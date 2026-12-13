@@ -1,7 +1,7 @@
 // Magic: 27 spells (13 sorceries scale on Int, 14 incantations on Faith), data-driven by `kind`. Also delayed strikes + summons.
 import * as THREE from 'three';
 import { applyHit, COLORS } from './combat.js';
-import { heightAt } from './world.js';
+import { heightAt, walkHeightAt } from './world.js';
 const UP = new THREE.Vector3(0, 1.4, 0), YAX = new THREE.Vector3(0, 1, 0), V = new THREE.Vector3();
 const S = (id, n, sch, fp, cast, kind, type, amt, x = {}) => ({ id, n, sch, fp, cast, kind, type, amt, ...x });
 export const SPELLS = [
@@ -46,7 +46,15 @@ export function castSpell(p, w, s, chg) {
       } break;
     }
     case 'ward': p.absorb = pw; p.absorbT = s.dur; say('WARD ' + Math.round(pw), '#9a7bff'); break;
-    case 'blink': p.pos.addScaledVector(fwd, s.dist); p.ward = .3; ctx.particles.burst(p.pos.clone().add(UP), col, 20, 5); break;
+    case 'blink': { // Phase Step may evade enemies, but it must stop at solid world geometry.
+      const steps = Math.ceil(s.dist / .2), stride = s.dist / steps;
+      for (let i = 0; i < steps; i++) {
+        const x = p.pos.x + fwd.x * stride, z = p.pos.z + fwd.z * stride;
+        if (w.colliders.some(o => { const r = o.r + .45, dx = x - o.x, dz = z - o.z; return dx * dx + dz * dz < r * r; })) break;
+        p.pos.x = x; p.pos.z = z;
+      }
+      p.pos.y = walkHeightAt(p.pos.x, p.pos.z); p.ward = .3; ctx.particles.burst(p.pos.clone().add(UP), col, 20, 5); break;
+    }
     case 'heal': p.hp = Math.min(p.maxHp, p.hp + pw); say('+' + Math.round(pw), '#7ad13a'); break;
     case 'regen': p.regenT = s.dur; p.regenAmt = pw; say('RENEWAL', '#7ad13a'); break;
     case 'guardbuff': p.dr = s.amt; p.drT = s.dur; say('AEGIS', '#ffe9a0'); break;

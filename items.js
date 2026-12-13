@@ -1,4 +1,4 @@
-// Weapon data: categories (speed/range/poise/status), 27 weapons with stat scaling, infusions, and weapon skills.
+// Weapon data: categories (speed/range/poise/status), 28 weapons with stat scaling, infusions, and weapon skills.
 export const STAT0 = { vig: 10, mind: 10, end: 10, str: 14, dex: 13, int: 12, fai: 12, arc: 10 };
 // speed = animation multiplier, rng = reach multiplier, arc = min facing dot (spear is narrow), poise = poise-damage multiplier
 export const CAT = {
@@ -16,7 +16,7 @@ export const CAT = {
 const W = [
   ['Ashbrand Sword', 'sword', 12, .6, .6, 0, 0, 0, 'warcry'], ["Warden's Blade", 'sword', 13, .8, .4, 0, 0, 0, 'spin'], ['Gilt Oathsword', 'sword', 11, .4, .4, 0, .6, 0, 'smite', 'holy'],
   ['Duskiron Greatsword', 'great', 22, 1, .2, 0, 0, 0, 'spin'], ['Colossus Edge', 'great', 26, 1.2, 0, 0, 0, 0, 'quake'],
-  ['Reedmoon Saber', 'curved', 11, .3, .9, 0, 0, .3, 'flurry'], ['Silkwing Tachi', 'curved', 12, .2, 1, 0, 0, .2, 'lunge'],
+  ['Reedmoon Saber', 'curved', 11, .3, .9, 0, 0, .3, 'flurry'], ['Silkwing Tachi', 'curved', 12, .2, 1, 0, 0, .2, 'lunge'], ['Death', 'curved', 13, .25, .9, 0, 0, .25, 'flurry'],
   ['Cinder Dirk', 'dagger', 8, .2, .8, 0, 0, .4, 'flurry'], ['Quillpoint Dagger', 'dagger', 7, .1, 1, 0, 0, .5, 'lunge'],
   ['Brineglass Spear', 'spear', 12, .5, .7, 0, 0, 0, 'lunge'], ['Gale Pike', 'spear', 13, .7, .5, 0, 0, 0, 'lunge'],
   ['Ironbloom Halberd', 'halberd', 18, .8, .3, 0, 0, 0, 'spin'], ['Sunder Glaive', 'halberd', 17, .5, .6, 0, 0, 0, 'spin'],

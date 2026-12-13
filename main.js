@@ -29,8 +29,8 @@ const world = buildWorld(scene), player = new Player(scene), rig = new CameraRig
 const fx = { shake: 0, hitstop: 0 }, particles = new Particles(scene);
 const assets = new Assets(), sound = new Sound(), projectiles = new Projectiles(scene); world.scene = scene; world.delayed = []; world.summons = []; ui.bind(player); const saves = new SaveManager(player, ui); world.ctx = { fx, ui, particles, projectiles, sound, assets }; world.player = player;
 const progress = new Progress(player, world, ui, saves), guide = new Guide(player, world, ui);
-const extras = new Extras(player, world, ui, progress), bosses = new Bosses(scene, world, ui, rig, player), settings = new Settings({ camera, rig, fx, world, sound, ui, renderer });
-const castle = new Castle(player, world, ui), classes = new ClassSelect(player, ui, guide, saves);
+const extras = new Extras(player, world, ui, progress), bosses = new Bosses(scene, world, ui, rig, player, extras), settings = new Settings({ camera, rig, fx, world, sound, ui, renderer });
+const castle = new Castle(player, world, ui, extras), classes = new ClassSelect(player, ui, guide, saves);
 const intro = new Intro(player, world, ui, rig, sound), dungeon = new Dungeon(player, world, ui, extras, intro, sound); intro.dungeon = dungeon;
 const dialogue = new Dialogue(ui, sound), man = new Man(player, world, ui, extras, dialogue, sound);
 assets.init(); // optional GLB models (assets/manifest.json); procedural models remain the fallback

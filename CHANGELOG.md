@@ -1,4 +1,12 @@
 # Changelog
+## Hollow Keep and Pargillion (2026-12-13)
+- Rebuilt Hollow Keep as a terraced, walled town with aligned battlements, gatehouse towers, a paved market square, civic buildings, and a fortified great hall for Pargillion, with roofed stonework, a raised spire, keep towers, and a portcullis.
+- Replaced the first boss with Pargillion, the Soot. He uses a procedural ash silhouette until the Hunyuan model is supplied, a fast bleed flurry and a phase change, and drops the unique curved weapon Death.
+- Added deliberate G interactions for boss challenges. The throne room stays sealed until opened, and the northern exit stays shut until Pargillion falls. Older saves that defeated Orsolt are migrated to the new encounter.
+- Fixed wall orientation, added missing building/fortress collision, resolved player circle collisions through repeated passes including center contacts, and aligned the walk surface and road to the Sable Bridge deck.
+- Phase Step now sweeps its short teleport path against solid world colliders, so it cannot blink through castle walls or buildings.
+- Source review only for this revision. No tests or browser checks were run; visual scale and combat balance still need a real play pass.
+
 ## Expanded continent and exploration (2026-12-13)
 - Rebuilt the small radial map as an irregular north-to-south continent with a southern-cape keep, enlarged town approach, varied elevation, cliff scarps, rivers, a lake, and branching packed-earth routes.
 - Added nine region palettes and scenery sets, 18 safe rest pillars, 22 named landmarks, enemy camps and elites, optional objective clues, buried equipment caches, and a Rootgate secret cave with its own enemies and reward.

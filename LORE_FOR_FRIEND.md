@@ -14,7 +14,7 @@ All the story text lives in one file: **lore.js**. Open it in any text editor (N
 | `CODEX` | A lore-book screen in the next update | Any number of entries |
 
 ## The world (so far)
-You start inside **Hollow Keep**, a walled castle, and cannot leave until you beat its Warden, **Orsolt** (the first boss). Beyond the gate are five lands: **Sunken Salt Marsh**, **Clockwork Ruin City**, **Glass Desert**, **Frozen Monastery**, **Lantern Forest**. Each has a boss (plus a second boss in the clockwork and forest lands), nine bosses in total. The final boss is **Vael Orrun, the Fallen Astronomer**, in a far-north observatory. The player is an "Emberless", relighting 6 beacons. There is no leveling: power comes from gear, upgrades, flasks and boss relics. Later updates add towns, merchants, trading and quests. Everything is original: please don't use names or lore from other games.
+You wake beneath **Hollow Keep**, a walled castle town at the southern edge of a large continent. After escaping the dungeon, explore Ironwake Market and find the inner throne gate. **Pargillion, the Soot**, guards the throne room; defeating him opens the northern keep gate and grants the curved blade **Death**. Beyond the gate lie nine distinct regions, with roads and rivers leading north toward **Vael Orrun, the Fallen Astronomer**, in the Northstar Observatory. The player is an "Emberless" who relights nine regional beacons. Leveling, equipment, flasks, and boss relics all contribute to progression. Everything is original: please don't use names or lore from other games.
 
 ## Rules so nothing breaks
 - Don't rename the words on the **left** (`hollow`, `marsh`, `gate`, `tide`, `queen`, ...). Only change the text on the right.

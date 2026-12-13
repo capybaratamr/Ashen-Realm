@@ -2,7 +2,7 @@
 // Everything below is PLACEHOLDER lore until the real lore is written. See LORE_FOR_FRIEND.md for the rules.
 
 // Opening screen (also the H help screen).
-export const INTRO = 'The great Lantern that hung above the world went dark the night the astronomer Vael Orrun tried to rewrite gravity. Ash has fallen ever since. You wake inside the sealed walls of Hollow Keep on the southern cape, an Emberless with no name and no past. The only way out is through the Warden who holds the northern gate. Beyond stretch riverlands, drowned marshes, old forests and broken mountain kingdoms. Follow the roads north; the beacons have not all gone dark.';
+export const INTRO = 'The great Lantern that hung above the world went dark the night the astronomer Vael Orrun tried to rewrite gravity. Ash has fallen ever since. You wake beneath Hollow Keep, an Emberless with no name and no past. Pargillion, the Soot, guards the throne hall and the northern gate. Find the town courtyard, unlock the inner gate, and face him before the road north can open.';
 
 // Shown after the final boss falls (plain text; blank lines are not needed, each string is one paragraph).
 export const ENDING = ['Vael Orrun falls, and for the first time in an age the sky holds still. Ash settles. Somewhere above the dark, a single light returns.', 'The Emberless walks home through the quiet lands.'];
@@ -21,8 +21,9 @@ export const REGION_LORE = {
 };
 
 // Boss cutscene title card and health bar: name + one short line.
+export const CASTLE_NAME = 'Hollow Keep';
 export const BOSS_LORE = {
-  gate: { name: 'Orsolt, Warden of the Hollow Gate', sub: 'No one leaves the keep who cannot win their way out' },
+  gate: { name: 'Pargillion, the Soot', sub: `“I am Pargillion, Guardian of the Gate of ${CASTLE_NAME}.”` },
   tide: { name: 'Tidemaw, the Tidal Colossus', sub: 'The flood remembers every drowned city' },
   queen: { name: 'Maribel, the Horologe Queen', sub: 'Time bends to her last word' },
   moth: { name: 'Prism, the Glass-Winged Knight', sub: 'Every reflection carries a blade' },
@@ -35,7 +36,7 @@ export const BOSS_LORE = {
 
 // Name + one sentence for each boss reward. (Only the name is used in game right now.)
 export const RELIC_LORE = {
-  gate: { n: "Warden's Signet", d: 'Placeholder: the signet that once opened the keep gate.' },
+  gate: { n: 'Sootbound Clasp', d: 'A charred clasp pulled from the ash guardian’s remains.' },
   tide: { n: 'Tidal Heart', d: 'Placeholder.' }, queen: { n: 'Rewound Mainspring', d: 'Placeholder.' }, moth: { n: 'Mirrorwing Shard', d: 'Placeholder.' },
   choir: { n: 'Hollow Bell', d: 'Placeholder.' }, forge: { n: "Titan's Ember", d: 'Placeholder.' }, shadow: { n: 'Umbral Sigil', d: 'Placeholder.' },
   warden: { n: "Warden's Lantern", d: 'Placeholder.' }, astro: { n: 'Crown of Stars', d: 'Placeholder.' }
@@ -61,8 +62,6 @@ export const CLASS_LORE = {
 };
 
 // The castle's name (used in boss speeches and banners). Placeholder until the real lore is written.
-export const CASTLE_NAME = 'Hollow Keep';
-
 // The Mysterious Man (placeholder words). 'greet', 'horse' and 'pillar' play in order at the first meeting; 'again' is what he says when you talk to him later.
 // The gift of the horse happens at the FIRST line of 'horse'; the Kindling Stone and starting ashmotes at the SECOND line of 'pillar'.
 export const MAN_NAME = 'The Stranger';

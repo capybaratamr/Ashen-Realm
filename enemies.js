@@ -1,6 +1,6 @@
 // Melee enemies. State machine: idle/chase -> windup (telegraph) -> strike -> recover; also stagger and parried (riposte window).
 import * as THREE from 'three';
-import { heightAt } from './world.js';
+import { heightAt, walkHeightAt } from './world.js';
 import { Status } from './combat.js';
 import { buildEnemy } from './models.js';
 import { ModelSlot } from './charmodel.js';
@@ -88,7 +88,7 @@ export class Enemy {
       case 'parried': if (this.t > 2.5) this.set('chase'); break; // riposte window
     }
     pushOut(this.pos, w.colliders, .5); // enemies respect walls and props
-    this.pos.y = heightAt(this.pos.x, this.pos.z);
+    this.pos.y = walkHeightAt(this.pos.x, this.pos.z);
     this.ph += dt * (this.s === 'chase' ? 9 : 0); this.legs[0].rotation.x = Math.sin(this.ph) * .7; this.legs[1].rotation.x = -Math.sin(this.ph) * .7; // walk cycle
     this.slot.poll(this.ctx.assets); if (this.slot.active) { this.slot.update(dt); const c = { windup: 'windup', strike: 'strike', recover: 'recover', stagger: 'stagger', parried: 'stagger', chase: 'walk' }[this.s] || 'idle'; if (!this.slot.play(c, { once: c !== 'walk' && c !== 'idle' })) this.slot.play('idle'); }
     this.arm.rotation.x = this.s === 'windup' ? -2 : this.s === 'strike' ? .6 : -.3;

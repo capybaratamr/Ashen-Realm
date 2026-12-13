@@ -11,7 +11,7 @@
 { "version": 2, "models": {
     "player":            { "url": "assets/models/player.glb", "scale": 1, "yaw": 0, "hand": { "pos": [0, 0, 0], "rot": [0, 0, 0] }, "clips": { "idle": ["Armature|Idle"] } },
     "enemy:Husk Soldier": "assets/models/husk.glb",
-    "boss:gate":          { "url": "assets/models/orsolt.glb" },
+    "boss:gate":          { "url": "assets/models/pargillion.glb" },
     "weapon:Ashbrand Sword": "assets/models/ashbrand.glb" } }
 ```
 A plain string is shorthand for `{ "url": ... }`. Keys: `player`, `enemy:<kind>`, `boss:<id>`, `weapon:<name>`, `prop:<name>`.

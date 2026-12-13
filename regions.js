@@ -30,7 +30,7 @@ export const REGIONS = [
 ];
 
 export const BEACONS = [
-  { id: 'hollow', name: 'Hollow Beacon', x: -15, z: -311, region: 'hollow', major: true, safe: 68 },
+  { id: 'hollow', name: 'Hollow Beacon', x: -15, z: -311, region: 'hollow', major: true, safe: 66 },
   { id: 'ash-reach', name: 'Ashen Reach Beacon', x: 7, z: -188, region: 'ash', major: true, safe: 68 },
   { id: 'lantern-wood', name: 'Lantern Forest Beacon', x: -220, z: -78, region: 'forest', major: true, safe: 68 },
   { id: 'salt-marsh', name: 'Sunken Salt Marsh Beacon', x: 245, z: -24, region: 'marsh', major: true, safe: 68 },
@@ -54,8 +54,8 @@ export const isSafeZone = (x, z, padding = 0) => BEACONS.some(b => Math.hypot(x 
 
 // Landmark records drive the map, environment structures, discovery notes, and tucked-away supplies.
 export const LANDMARKS = [
-  { id: 'ironwake-market', name: 'Ironwake Market', region: 'hollow', type: 'village', x: 16, z: -247, discovery: 42, cache: 1, note: 'The stalls still face the road. Every price board has been scraped clean.' },
-  { id: 'sable-bridge', name: 'Sable Bridge', region: 'ash', type: 'bridge', x: 25, z: -78, discovery: 34, note: 'A stone span crosses the dark river. The old toll bell has no clapper.' },
+  { id: 'ironwake-market', name: 'Ironwake Market', region: 'hollow', type: 'village', x: 6, z: -327, discovery: 42, cache: 1, clear: 40, note: 'The stalls still face the road. Every price board has been scraped clean.' },
+  { id: 'sable-bridge', name: 'Sable Bridge', region: 'ash', type: 'bridge', x: 25, z: -78, walkable: true, discovery: 34, note: 'A stone span crosses the dark river. The old toll bell has no clapper.' },
   { id: 'pilgrim-camp', name: 'Pilgrim Camp', region: 'ash', type: 'camp', x: 84, z: -126, discovery: 34, cache: 1, group: ['Husk Soldier', 'Ember Wretch'], note: 'Cold cookfires and a line of bootprints end at the riverbank.' },
   { id: 'mourners-chapel', name: 'Mourners’ Chapel', region: 'ash', type: 'temple', x: -103, z: -163, discovery: 38, cache: 1, objective: 'Relight the chapel brazier', note: 'Names have been carved into every step, then crossed out one by one.' },
   { id: 'mosswake', name: 'Mosswake Village', region: 'forest', type: 'village', x: -254, z: -62, discovery: 40, cache: 1, group: ['Lantern Stalker', 'Marsh Hag'], note: 'The doors are barred from the inside. Lanterns still burn in empty windows.' },
@@ -84,7 +84,7 @@ export const RIVERS = [
 ];
 // Ancient packed-earth routes connect the southern keep to the interior, with branches toward the coast and high passes.
 export const ROADS = [
-  { id: 'kings-road', width: 7, points: [[-12, -286], [-4, -230], [-12, -180], [-34, -132], [8, -93], [41, -58], [30, -12], [6, 42], [-55, 91], [-111, 145], [-133, 212], [-105, 274], [-52, 322]] },
+  { id: 'kings-road', width: 7, points: [[-12, -286], [-4, -230], [-12, -180], [-34, -132], [8, -93], [25, -78], [41, -58], [30, -12], [6, 42], [-55, 91], [-111, 145], [-133, 212], [-105, 274], [-52, 322]] },
   { id: 'salt-road', width: 5, points: [[41, -58], [100, -46], [153, -21], [211, -10], [271, 7], [329, 24]] },
   { id: 'cairn-road', width: 5, points: [[-55, 91], [-126, 82], [-205, 112], [-271, 148], [-329, 171], [-345, 222]] },
   { id: 'winter-road', width: 5, points: [[-111, 145], [-174, 211], [-160, 277], [-104, 326], [-52, 354]] },
@@ -93,7 +93,7 @@ export const ROADS = [
 export const LAKES = [{ id: 'brine-lake', x: 276, z: 0, r: 43, y: -3.5 }];
 
 export const ARENAS = [
-  [0, -365, 38], [365, -20, 38], [80, 210, 40], [260, -260, 40],
+  [0, -410, 32], [365, -20, 38], [80, 210, 40], [260, -260, 40],
   [-180, 350, 40], [250, 260, 40], [-345, -100, 38], [-330, 240, 40], [80, 420, 46]
 ];
 
