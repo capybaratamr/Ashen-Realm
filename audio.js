@@ -13,7 +13,8 @@ export class Sound {
     switch (k) {
       case 'hit': this.hiss(.12, .35, 1800); this.tone(120, .12, 'square', .12, -60); break; case 'parry': this.tone(1400, .25, 'triangle', .3, 400); this.hiss(.08, .3, 5000); break;
       case 'swing': this.hiss(.1, .12, 900); break; case 'roll': this.hiss(.2, .1, 400); break; case 'cast': this.tone(300, .3, 'sine', .2, 500); break;
-      case 'heal': this.tone(500, .4, 'sine', .2, 300); break; case 'boom': this.tone(70, .8, 'sawtooth', .35, -40); this.hiss(.6, .3, 300); break; case 'step': this.hiss(.05, .07, 700); break; case 'sting': this.tone(110, 2.5, 'sawtooth', .1, -30); this.tone(165, 2.2, 'sine', .08); break;
+      case 'heal': this.tone(500, .4, 'sine', .2, 300); break; case 'boom': this.tone(70, .8, 'sawtooth', .35, -40); this.hiss(.6, .3, 300); break; case 'whistle': this.tone(900, .35, 'sine', .15, 700); break;
+      case 'step': this.hiss(.05, .07, 700); break; case 'sting': this.tone(110, 2.5, 'sawtooth', .1, -30); this.tone(165, 2.2, 'sine', .08); break;
       case 'bell': this.tone(660, 1.5, 'sine', .3); this.tone(990, 1.2, 'sine', .15); break;
     }
   }

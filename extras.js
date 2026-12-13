@@ -1,6 +1,7 @@
 // Finishes Phase 6: weather, chests + hidden illusory walls, a lever-operated gate, a mount (Y), and the full map (N).
 import * as THREE from 'three';
-import { REGIONS, regionAt } from './regions.js';
+import { REGIONS, regionAt, inDungeon } from './regions.js';
+import { buildHorse } from './models.js';
 import { heightAt } from './world.js';
 import { isTyping } from './util.js';
 import { chestItem } from './loot.js';
@@ -22,20 +23,26 @@ export class Extras {
     for (let k = -3; k <= 3; k++) { const c = { x: 15 + .95 * k * 2.4, z: 48 - .31 * k * 2.4, r: 1.4 }; this.gate.cols.push(c); if (!this.gate.open) w.colliders.push(c); }
     if (this.gate.open) this.gate.mesh.position.y = gy - 3;
     this.things.push({ k: 'lever', x: 24, z: 56, mesh: box(.4, 1.6, .4, 0xaa7a3a, 24, heightAt(24, 56) + .8, 56) });
-    const mm = new THREE.MeshStandardMaterial({ color: 0x5a4636 }), mt = this.mount = new THREE.Group(); this.mlegs = [];
-    const part = (a, b, c, x, y, z, par = mt) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), mm); m.position.set(x, y, z); par.add(m); };
-    part(.8, .8, 1.8, 0, 1, 0); part(.35, .8, .35, 0, 1.5, 1); part(.35, .4, .7, 0, 1.9, 1.4);
-    [[-.3, .8], [.3, .8], [-.3, -.8], [.3, -.8]].forEach(([x, z]) => { const l = new THREE.Group(); l.position.set(x, .7, z); part(.2, .7, .2, 0, -.35, 0, l); mt.add(l); this.mlegs.push(l); });
-    mt.visible = false; p.mesh.add(mt);
+    const h1 = buildHorse(); this.mount = h1.group; this.mlegs = h1.legs; this.mount.visible = false; p.mesh.add(this.mount); // the horse you ride
+    const h2 = buildHorse(); this.horseW = h2.group; this.horseW.visible = false; sc.add(this.horseW); this.horsePlaced = false; this.prevMounted = false; // the horse standing in the world
     const css = 'position:fixed;font-family:Georgia,serif;color:#e8dcc0;z-index:7;';
     this.hint = document.createElement('div'); this.hint.style.cssText = css + 'left:50%;bottom:240px;transform:translateX(-50%);font-size:20px;text-shadow:0 0 6px #000;display:none;pointer-events:none';
     this.mapc = document.createElement('canvas'); this.mapc.width = this.mapc.height = 560; this.mapc.style.cssText = css + 'left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #fff4;display:none;z-index:9'; document.body.append(this.hint, this.mapc);
     addEventListener('keydown', e => {
       if (isTyping(e)) return;
-      if (e.code === 'KeyY' && p.state === 'free' && !ui.menu && !p.dead && !w.bossActive) p.mounted = !p.mounted;
+      if (e.code === 'KeyY') this.horseKey();
       else if (e.code === 'KeyN') { if (this.mapOpen) this.map(false); else if (!ui.menu) this.map(true); }
       else if (e.code === 'KeyG' && !ui.menu && !prog.near && this.near) this.use(this.near);
     });
+  }
+  placeHorse(x, z) { const h = this.horseW; h.position.set(x, heightAt(x, z), z); h.rotation.y = this.p.face; h.visible = true; this.horsePlaced = true; this.hx = x; this.hz = z; }
+  dropHorse() { const p = this.p, f = p.forward(); this.placeHorse(p.pos.x + f.x * 2 + f.z * 1.4, p.pos.z + f.z * 2 - f.x * 1.4); } // she stands beside you
+  callHorse() { this.dropHorse(); const c = this.w.ctx; c.particles.burst(new THREE.Vector3(this.hx, this.horseW.position.y + 1, this.hz), 0xddccaa, 22, 4); if (c.sound) c.sound.sfx('whistle'); this.ui.damage(this.p.pos.clone().add(UP), 'Your horse answers your call', '#ffe9a0'); }
+  horseKey() { // Y: dismount if riding; otherwise mount if she is beside you, or call her if she is far away. She is yours for good (p.horse), so it works after death and in any region.
+    const p = this.p, w = this.w; if (!p.horse || p.dead || this.ui.menu || p.cutscene || p.state !== 'free') return;
+    if (p.mounted) { p.mounted = false; this.dropHorse(); return; }
+    if (inDungeon(p.pos.x, p.pos.z) || w.bossActive) { this.ui.damage(p.pos.clone().add(UP), 'You cannot ride here', '#ff9a9a'); return; }
+    if ((this.horsePlaced ? Math.hypot(p.pos.x - this.hx, p.pos.z - this.hz) : 1e9) > 6) this.callHorse(); else { p.mounted = true; this.horsePlaced = false; this.horseW.visible = false; }
   }
   chest(id, x, z, amt) { const y = heightAt(x, z), t = { k: 'chest', id, x, z, amt, open: this.p.opened.includes(id) }; this.box(1.2, .7, .8, 0x6a4a2a, x, y + .35, z); t.lid = this.box(1.2, .25, .8, 0xc8a24a, x, y + .82, z); if (t.open) t.lid.rotation.x = -1.1; this.things.push(t); }
   use(t) {
@@ -65,12 +72,12 @@ export class Extras {
       }
       this.wpts.geometry.attributes.position.needsUpdate = true;
     }
-    let near = null, bd = 2.6; for (const t of this.things) { if (t.k === 'wall') continue; const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z); if (t.k === 'act' ? !t.enabled() : ((t.k === 'chest' && t.open) || (t.k === 'lever' && this.gate.open))) continue; if (d < Math.min(bd, t.r || 2.6)) { bd = d; near = t; } }
+    let near = null, bd = 99; /* each thing limits itself by its own radius (default 2.6) */ for (const t of this.things) { if (t.k === 'wall') continue; const d = Math.hypot(p.pos.x - t.x, p.pos.z - t.z); if (t.k === 'act' ? !t.enabled() : ((t.k === 'chest' && t.open) || (t.k === 'lever' && this.gate.open))) continue; if (d < Math.min(bd, t.r || 2.6)) { bd = d; near = t; } }
     if (!near) for (const e of w.enemies) if (e.corpse && !e.looted && Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 2.6) { near = { k: 'corpse', e }; break; }
     this.near = near; this.hint.style.display = near && !this.prog.near && !p.dead && !this.ui.menu ? 'block' : 'none'; if (near) this.hint.textContent = near.k === 'act' ? near.prompt() : near.k === 'corpse' ? 'Press G to loot' : near.k === 'chest' ? 'Press G to open the chest' : 'Press G to pull the lever';
     for (const t of this.things) if (t.k === 'wall' && !t.gone && p.state === 'attack' && Math.hypot(p.pos.x - t.x, p.pos.z - t.z) < 4.2) { t.gone = true; w.scene.remove(t.mesh); w.colliders.splice(w.colliders.indexOf(t.col), 1); p.opened.push(t.id); this.ui.damage(p.pos.clone().add(UP), 'The wall was an illusion', '#9fe8ff'); }
     if (this.gate.sink && this.gate.mesh.position.y > this.gy - 3) this.gate.mesh.position.y -= 2 * dt;
-    if (w.bossActive) p.mounted = false; this.mount.visible = p.mounted; p.legs.forEach(l => l.visible = !p.mounted);
+    if (p.mounted && (w.bossActive || p.dead)) p.mounted = false; if (this.prevMounted && !p.mounted && !this.horsePlaced && !p.dead) this.dropHorse(); this.prevMounted = p.mounted; this.horseW.visible = this.horsePlaced && !p.mounted && p.horse; this.mount.visible = p.mounted; p.legs.forEach(l => l.visible = !p.mounted);
     const sp = p.onGround ? Math.hypot(p.vel.x, p.vel.z) : 0; this.mph = (this.mph || 0) + dt * sp * 1.2; this.mlegs.forEach((l, i) => l.rotation.x = Math.sin(this.mph + (i % 2 ? 0 : 3.14)) * .6 * Math.min(1, sp / 5));
     if (this.mapOpen) this.draw();
   }

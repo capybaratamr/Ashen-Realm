@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { REGIONS, regionAt } from './regions.js';
 import { isTyping } from './util.js';
 import { INTRO as LORE } from './lore.js'; // story text lives in lore.js
-const CONTROLS = 'WASD move · Mouse camera · Shift sprint · Space roll/backstep · F jump\nLeft click attack/combo · E or Ctrl + hold Left click = charged heavy (slower, hits harder) · Right click guard (raise just before a hit to parry, then left click = riposte)\nQ lock-on · R switch target · 1/2 weapon · C weapon skill\nT cast spell (hold for some) · Z next spell · M memorize spells\nV Crimson flask (heal) · B Cerulean flask (FP) · G rest at a beacon (armor, flasks, fast travel)\nY mount/dismount · N full map · G open chests / pull levers (hit suspicious walls) · P save/load · H help · K skip tutorial · Esc pause/settings';
+const CONTROLS = 'WASD move · Mouse camera · Shift sprint · Space roll/backstep · F jump\nLeft click attack/combo · E or Ctrl + hold Left click = charged heavy (slower, hits harder) · Right click guard (raise just before a hit to parry, then left click = riposte)\nQ lock-on · R switch target · 1/2 weapon · C weapon skill\nT cast spell (hold for some) · Z next spell · M memorize spells\nV Crimson flask (heal) · B Cerulean flask (FP) · G rest at a beacon (armor, flasks, fast travel)\nY call / mount / dismount your horse · N full map · G open chests / pull levers (hit suspicious walls) · P save/load · H help · K skip tutorial · Esc pause/settings';
 const STEPS = [
   { t: 'You wake in a cold, dark cell. Move with W A S D and look with the mouse.', done: g => g.moved > 5 },
   { t: 'Something in the wall looks loose. Walk up to the glowing stone and press G.', done: g => g.p.keyItems.includes('cell_key') },
@@ -17,7 +17,11 @@ const STEPS = [
   { t: 'Defeat the guards. Each raises its weapon and glows before striking: roll, guard or parry. They stay near their posts.', done: g => g.w.enemies.filter(e => e.dungeon).every(e => !e.alive) },
   { t: 'Stand over a fallen guard and press G to loot them.', done: g => (g.p.looted || 0) > 0 },
   { t: 'Press V to drink your Crimson Flask. The red bar is health; the blue bar is focus (FP, flask on B).', done: g => g.seen.drink },
-  { t: 'Climb the stairs at the end of the dungeon to escape.', done: g => g.p.dungeonDone }
+  { t: 'Climb the stairs at the end of the dungeon to escape.', done: g => g.p.dungeonDone },
+  { t: 'Someone is waiting outside. Walk up to the stranger and listen (Enter, Space or a click continues).', done: g => g.p.manMet },
+  { t: 'Press Y to call your horse, walk up to her and press Y again to mount. Press Y once more to climb down.', done: g => g.seen.horse },
+  { t: 'Walk to the glowing pillar in the courtyard and press G to rest there.', done: g => g.p.litBeacons.includes('Hollow Beacon') },
+  { t: 'Spend your ashmotes: click + beside an attribute to level up. Close the menu with G when you are done.', done: g => g.p.level > 1 }
 ];
 export class Guide {
   constructor(p, w, ui) {
@@ -37,15 +41,15 @@ export class Guide {
   show(first) { this.open = true; this.ui.menu = true; document.exitPointerLock(); this.over.style.display = 'block'; this.over.innerHTML = `<h1 style="letter-spacing:6px">ASHEN REALM</h1><p>${LORE}</p><h3>Your goal</h3><p>${this.objective()}</p><h3>Controls</h3><pre style="font-family:inherit;white-space:pre-wrap">${CONTROLS}</pre><p><b>Press Enter${first ? '' : ' or H'} to ${first ? 'begin' : 'close'}, then click the game to capture the mouse.</b></p>`; }
   hide() { this.open = false; this.ui.menu = false; this.over.style.display = 'none'; try { localStorage.setItem('ashenrealm.intro', '1'); } catch { } }
   update(dt, rig) {
-    const p = this.p, w = this.w, st = p.tut || 0; this.seen[p.state] = true; if (rig.target) this.seen.lock = true; if (p.onGround && Math.hypot(p.vel.x, p.vel.z) > 5.5) this.seen.sprint = true;
+    const p = this.p, w = this.w, st = p.tut || 0; this.seen[p.state] = true; if (rig.target) this.seen.lock = true; if (p.mounted) this.seen.horse = true; if (p.onGround && Math.hypot(p.vel.x, p.vel.z) > 5.5) this.seen.sprint = true;
     this.moved += Math.hypot(p.pos.x - this.lx, p.pos.z - this.lz); this.lx = p.pos.x; this.lz = p.pos.z;
     const s = STEPS[st]; if (s && !this.open && s.done(this)) { p.tut = st + 1; this.seen = {}; this.moved = 0; }
     this.prompt.style.display = s ? 'block' : 'none'; if (s) this.prompt.innerHTML = `Tutorial ${st + 1}/${STEPS.length}<br>${s.t}<br><small style="opacity:.6">K skips the tutorial · H help</small>`;
     const R = regionAt(p.pos.x, p.pos.z);
     if (R !== this.reg) { this.reg = R; if (w.ctx.sound) w.ctx.sound.ambient(R.id); if (!p.discovered.includes(R.id)) p.discovered.push(R.id); this.banner.innerHTML = `${R.name}<div style="font-size:18px;letter-spacing:1px;margin-top:8px">${R.lore}</div>`; this.banner.style.opacity = 1; clearTimeout(this.bt); this.bt = setTimeout(() => this.banner.style.opacity = 0, 4000); }
     this.time += dt / 480; const day = R.id === 'dungeon' ? .6 : Math.sin(this.time * 6.283) * .5 + .5; // 8-minute day/night cycle
-    const dk = R.id === 'dungeon' ? .55 : (w.darkness ? .12 : 1); w.sun.intensity = (.15 + day) * dk; w.hemi.intensity = (.25 + day * .6) * dk; this.tc.set(R.sky).multiplyScalar((.2 + .8 * day) * dk);
-    const bg = w.scene.background; bg.lerp(this.tc, Math.min(1, dt * .8)); w.scene.fog.color.copy(bg); w.scene.fog.far += ((w.darkness ? 18 : R.fog) - w.scene.fog.far) * Math.min(1, dt * .8);
+    const dk = R.id === 'dungeon' ? .55 : (w.darkness ? .12 : 1); w.sun.intensity = (.15 + day) * dk; w.hemi.intensity = (.25 + day * .6) * dk; if (R.id === 'dungeon') { w.sun.intensity = .08; w.hemi.intensity = .55; } /* underground: ambient only, no 'sunlight' through the ceiling */ this.tc.set(R.sky).multiplyScalar((.2 + .8 * day) * dk);
+    const bg = w.scene.background; bg.lerp(this.tc, Math.min(1, dt * .8)); w.scene.fog.color.copy(bg); const fg = w.scene.fog, fk = Math.min(1, dt * .8); fg.far += ((w.darkness ? 18 : R.fog) - fg.far) * fk; fg.near += ((w.darkness ? 3 : (R.fogNear ?? 40)) - fg.near) * fk; fg.near = Math.min(fg.near, fg.far - 1); // near must stay below far, or the whole scene fogs out (this was why the dungeon was nearly black)
     if ((this.it -= dt) <= 0) { this.it = .25; this.info.innerHTML = `Ashmotes <b>${p.motes}</b>${p.keyItems.includes('kindling') ? ' · Level ' + p.level : ''}<br>Crimson Flask ${p.flask[0]}/${p.flaskMax[0]} (V) · Cerulean ${p.flask[1]}/${p.flaskMax[1]} (B)<br>Load ${Math.round(p.ratio * 100)}% ${p.tierName}<br><b>${R.name}</b><br><i>${this.objective()}</i>${p.lost ? '<br><span style="color:#ffd27a">Your lost motes glow where you fell.</span>' : ''}`; }
     const c = this.map.getContext('2d'), S = 150 / 380, X = x => (x + 190) * S, Z = z => (z + 190) * S; c.clearRect(0, 0, 150, 150);
     for (const r of REGIONS) { const k = r.col.map(v => Math.round(v * 255)); c.fillStyle = p.discovered.includes(r.id) ? `rgba(${k},.75)` : 'rgba(30,30,40,.8)'; c.beginPath(); c.arc(X(r.cx), Z(r.cz), r.r * S, 0, 6.283); c.fill(); }

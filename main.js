@@ -14,6 +14,8 @@ import { Castle } from './castle.js';
 import { ClassSelect } from './classes.js';
 import { Intro } from './intro.js';
 import { Dungeon } from './dungeon.js';
+import { Dialogue } from './dialogue.js';
+import { Man } from './npc.js';
 import { Assets } from './assets.js';
 import { Debug } from './debug.js';
 import { Settings, initPost } from './settings.js';
@@ -30,16 +32,17 @@ const progress = new Progress(player, world, ui, saves), guide = new Guide(playe
 const extras = new Extras(player, world, ui, progress), bosses = new Bosses(scene, world, ui, rig, player), settings = new Settings({ camera, rig, fx, world, sound, ui, renderer });
 const castle = new Castle(player, world, ui), classes = new ClassSelect(player, ui, guide, saves);
 const intro = new Intro(player, world, ui, rig, sound), dungeon = new Dungeon(player, world, ui, extras, intro, sound); intro.dungeon = dungeon;
+const dialogue = new Dialogue(ui, sound), man = new Man(player, world, ui, extras, dialogue, sound);
 assets.init(); // optional GLB models (assets/manifest.json); procedural models remain the fallback
 initPost(renderer, scene, camera).then(r => { post = r; });
 const debug = new Debug(renderer, world, assets);
 function step(dt) { // one simulation frame
   if (fx.hitstop > 0) { fx.hitstop -= dt; dt *= .05; } // hit-stop: near-freeze for a few frames
   if (ui.menu) dt = 0; // any open menu pauses the world
-  player.update(dt, rig, world, ui, fx); world.update(dt); particles.update(dt); projectiles.update(dt, world); updateMagic(dt, world); saves.tick(dt); progress.update(dt); guide.update(dt, rig); extras.update(dt); bosses.update(dt); castle.update(dt); classes.update(); intro.update(); dungeon.update(dt); rig.update(dt, player, fx);
+  player.update(dt, rig, world, ui, fx); world.update(dt); particles.update(dt); projectiles.update(dt, world); updateMagic(dt, world); saves.tick(dt); progress.update(dt); guide.update(dt, rig); extras.update(dt); bosses.update(dt); castle.update(dt); classes.update(); intro.update(); dungeon.update(dt); man.update(dt); rig.update(dt, player, fx);
   ui.update(player, rig.target);
 }
-const game = { THREE, renderer, scene, camera, world, player, rig, ui, fx, particles, projectiles, sound, assets, saves, progress, guide, extras, bosses, castle, classes, settings, debug, intro, dungeon, step };
+const game = { THREE, renderer, scene, camera, world, player, rig, ui, fx, particles, projectiles, sound, assets, saves, progress, guide, extras, bosses, castle, classes, settings, debug, intro, dungeon, dialogue, man, step };
 window.__ashen = game; // debugging handle
 let last = performance.now();
 renderer.setAnimationLoop(now => {

@@ -30,7 +30,7 @@ export class ClassSelect { // shown on a new game (after the intro) and for old 
     const c = CLASSES.find(x => x.id === id), p = this.p; if (!c) return;
     p.cls = id; p.stats = { ...c.stats }; p.ownS = [...c.spells]; p.wlvl = 0; p.inf = 0; p.level = 1; p.kit = { weapons: c.weapons.map(wIndex), armor: c.armor };
     p.slots = [...c.spells, null, null, null, null, null, null].slice(0, 6); p.slot = 0;
-    if (quick) { p.ownA = []; giveKit(p); p.introDone = p.dungeonDone = true; p.tut = 999; } else { p.ownW = [...p.kit.weapons]; p.wi = p.ownW[0]; p.armorIdx = c.armor; p.ownA = piecesOfSet(ARMOR[c.armor].id); p.introDone = false; p.dungeonDone = false; p.kitTaken = false; p.tut = 0; } // the cinematic wears the kit, then the guards take it
+    if (quick) { p.ownA = []; giveKit(p); p.introDone = p.dungeonDone = true; p.tut = 999; p.horse = p.manMet = p.levelTaught = true; } else { p.ownW = [...p.kit.weapons]; p.wi = p.ownW[0]; p.armorIdx = c.armor; p.ownA = piecesOfSet(ARMOR[c.armor].id); p.introDone = false; p.dungeonDone = false; p.kitTaken = false; p.tut = 0; p.horse = p.manMet = p.levelTaught = false; } // the cinematic wears the kit, then the guards take it
     p.blade.scale.z = p.def.rng; p.hp = p.fp = p.stam = 1e9; // recalc clamps these to the new maximums
     this.open = false; this.ui.menu = false; this.el.style.display = 'none'; this.saves.save(this.saves.slot, true);
   }

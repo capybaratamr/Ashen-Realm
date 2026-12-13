@@ -68,3 +68,8 @@ Ring Stayer models: dark medieval soldier, **black mask over the whole face, dis
 
 ## Armor model slots (Hunyuan3D)
 The game wears armor per slot: head, chest, hands (left/right), legs (left/right), 13 sets in total (see armor.js for the names). Placeholders are simple boxes. For final models, deliver each piece fitted to the base character's proportions (about 1.9 m tall, A-pose, origin at the feet, facing +Z), in separate GLBs, keys `armor:<set id>:<slot>`, e.g. `armor:oath:chest`. Chest pieces may include a cape. NOT wired into the game yet: this slot structure is the integration point and will be connected and tested when the first armor GLB exists.
+
+## Phase 5 additions
+- `horse`: the permanent mount. Rideable (saddle, rider sits about 1.4 m above the ground), about 2.2 m long, facing +Z, origin at the ground between the hooves. Clips: Idle, Walk, Run. (A placeholder is used until delivered; not wired to GLB yet.)
+- `npc:man`: the Stranger, a hooded, cloaked figure with a staff and a lantern, about 1.9 m tall. Clip: Idle (talk gestures welcome). The game already has a model slot for him ('npc:man').
+- Pillars: lit pillars currently use a stone column, a flame orb, a ring and a light beam (all code-built). A final pillar model can be delivered as `prop:pillar`; not wired yet.

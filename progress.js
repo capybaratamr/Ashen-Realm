@@ -27,7 +27,8 @@ export class Progress {
     this.p = p; this.w = w; this.ui = ui; this.saves = saves; this.open = false; this.near = null;
     w.beacons = [['Hollow Beacon', -5, 4], ...REGIONS.slice(1).map(r => [r.name + ' Beacon', r.cx + 6, r.cz + 6])].map(([name, x, z]) => {
       const y = heightAt(x, z), g = new THREE.Group(), pil = new THREE.Mesh(new THREE.CylinderGeometry(.25, .4, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x555a66 })); pil.position.y = 1.1;
-      const flame = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0x445566 })); flame.position.y = 2.6; g.add(pil, flame); g.position.set(x, y, z); w.scene.add(g); w.colliders.push({ x, z, r: .5 }); return { name, x, y, z, flame };
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0x445566 })); flame.position.y = 2.6; const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, .07, 6, 28), new THREE.MeshBasicMaterial({ color: 0x445566 })); ring.rotation.x = Math.PI / 2; ring.position.y = .15; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 14, 8), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .13 })); beam.position.y = 9; beam.visible = false; g.add(pil, flame, ring, beam); // a glowing ring and a light beam make lit pillars easy to spot from afar
+      g.position.set(x, y, z); w.scene.add(g); w.colliders.push({ x, z, r: .5 }); return { name, x, y, z, flame, ring, beam };
     });
     const water = new THREE.Mesh(new THREE.CircleGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x3a6a5a, transparent: true, opacity: .6 })); water.rotation.x = -Math.PI / 2; water.position.set(100, -.8, 0); w.scene.add(water); // poisonous marsh water
     const css = 'position:fixed;font-family:Georgia,serif;color:#e8dcc0;z-index:7;';
@@ -41,7 +42,7 @@ export class Progress {
   render() {
     const p = this.p, cost = costFor(p.level);
     this.el.innerHTML = `<h2>${this.near ? this.near.name : 'Beacon'}: you rest. Flasks refilled, enemies stir again.</h2><p>Ashmotes: <b>${p.motes}</b></p>
-    ${p.keyItems.includes('kindling') ? `<h3>Level ${p.level}: level up (${cost} motes each)</h3>${Object.keys(STAT_NAMES).map(k => `<div>${STAT_NAMES[k]}: <b>${p.stats[k]}</b> <button data-a="lvl" data-k="${k}">+</button></div>`).join('')}` : '<p style="opacity:.6">You cannot grow stronger yet. Something the Warden of the keep carries may change that.</p>'}
+    ${p.keyItems.includes('kindling') ? `<h3>Level ${p.level}: level up (${cost} motes each)</h3><p style="opacity:.75">Spend ashmotes to raise one attribute by 1 (click +). Every level costs more than the last.</p>${Object.keys(STAT_NAMES).map(k => `<div>${STAT_NAMES[k]}: <b>${p.stats[k]}</b> <button data-a="lvl" data-k="${k}">+</button></div>`).join('')}` : '<p style="opacity:.6">You cannot grow stronger yet. Something the Warden of the keep carries may change that.</p>'}
     <h3>Flasks</h3><button data-a="fl" data-k="0">Crimson ${p.flaskMax[0]}→${p.flaskMax[0] + 1} (${300 * p.flaskMax[0]})</button><button data-a="fl" data-k="1">Cerulean ${p.flaskMax[1]}→${p.flaskMax[1] + 1} (${300 * p.flaskMax[1]})</button>
     <h3>Armor · load ${p.load.toFixed(1)}/${p.maxLoad.toFixed(1)} (${p.tierName})</h3>${SLOTS.map(sl => `<div>${SLOT_LABEL[sl]}: <button data-a="eq" data-k="${sl}:none" ${!p.equip[sl] ? 'data-sel="1"' : ''}>None</button>${this.ownedFor(sl).map(id => `<button data-a="eq" data-k="${sl}:${id}" ${p.equip[sl] === id ? 'data-sel="1"' : ''}>${pieceName(id, sl)} · ${pieceStats(id, sl).w.toFixed(1)} wt · -${Math.round(pieceStats(id, sl).def * 100)}%</button>`).join('')}</div>`).join('')}
     <p style="opacity:.7">Light load = faster rolls. Heavy = slower. Overweight = no rolling. Your weapon's weight counts. Endurance raises your limit.</p>
@@ -60,11 +61,11 @@ export class Progress {
   }
   update(dt) {
     const p = this.p, w = this.w; recalc(p);
-    for (const b of w.beacons) { const lit = p.litBeacons.includes(b.name); b.flame.material.color.setHex(lit ? 0xffb347 : 0x445566); b.flame.scale.setScalar(lit ? 1 + Math.sin(performance.now() / 120 + b.x) * .15 : .7); }
+    for (const b of w.beacons) { const lit = p.litBeacons.includes(b.name); b.flame.material.color.setHex(lit ? 0xffb347 : 0x445566); b.ring.material.color.setHex(lit ? 0xffb347 : 0x445566); b.beam.visible = lit; b.flame.scale.setScalar(lit ? 1 + Math.sin(performance.now() / 120 + b.x) * .15 : .7); }
     if (p.lost && !p.dead && Math.hypot(p.pos.x - p.lost.x, p.pos.z - p.lost.z) < 1.8) { /* not while dead: the body still lies on the spot for 2.5 s */ p.motes += p.lost.amt; this.ui.damage(p.pos.clone().add(new THREE.Vector3(0, 2, 0)), 'Motes recovered +' + p.lost.amt, '#ffd27a'); w.scene.remove(p.lost.mesh); p.lost = null; }
     if (regionAt(p.pos.x, p.pos.z).id === 'marsh' && p.onGround && p.pos.y < -.8) p.status.add('poison', 15 * dt); // marsh hazard
     let near = null; for (const b of w.beacons) if (Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 3.5) near = b;
-    this.near = near; this.hint.style.display = near && !p.dead && !this.open ? 'block' : 'none'; if (near) this.hint.textContent = 'Press G to rest at the beacon';
+    this.near = near; this.hint.style.display = near && !p.dead && !this.open ? 'block' : 'none'; if (near) this.hint.textContent = 'Press G at the pillar to rest, level up and travel';
   }
 }
 

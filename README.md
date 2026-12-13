@@ -1,5 +1,5 @@
 # Ashen Realm
-A browser dark-fantasy action RPG. Three.js 0.160.0 + vanilla ES modules, no build step, GitHub Pages compatible. Work in progress; never browser-tested by its author (see REVIEW_PACKET.md).
+A browser dark-fantasy action RPG. Three.js 0.160.0 + vanilla ES modules, no build step, GitHub Pages compatible. Work in progress; never run in a real browser by its author (see REVIEW_PACKET.md for exactly what has and has not been verified).
 
 ## Run
 Online: your GitHub Pages URL. Locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000 and click the game to capture the mouse.
@@ -12,23 +12,28 @@ Online: your GitHub Pages URL. Locally: `python3 -m http.server 8000` in this fo
 | Space | roll (backstep if still) | C | weapon skill |
 | F | jump | T (hold) / Z / M | cast / next spell slot / manage spells |
 | Left click | light attack, combo, plunge (air), riposte | V / B | Crimson / Cerulean flask |
-| Right click | guard (just before a hit = parry) | G | rest at beacon / open chest / pull lever |
+| Right click | guard (just before a hit = parry) | G | pillar (rest, level up, armor, travel) / chest / lever / loot / talk |
 | E (hold) or Ctrl + hold Left click | charged strike (slower, hits harder) | X / U | infuse / upgrade at the anvil |
-| Y | mount | N | full map |
-| P | save / load | H | help and lore | 
+| Y | call your horse / mount / dismount | N | full map |
+| P | save / load | H | help and lore |
 | K | skip tutorial | Esc | pause + settings |
-| Enter | skip boss cinematic | F3 | performance overlay |
+| Enter | continue dialogue / skip boss cinematic | F3 | performance overlay |
 
-\1Armor is worn per slot (head, chest, hands, legs): 13 sets with simple placeholder models, one distinct set per class. An unarmored character shows no armor, and the pillar menu only offers pieces you own.\nA new opening: pick a class, watch the intro cinematic (a Ring Stayer knocks you out), then wake in the Castle Dungeon, find your gear, fight your way past Ring Stayers, loot them and climb out. Then Hollow Keep and its first boss, Orsolt, who drops the Kindling Stone that unlocks leveling (to be replaced by Pargillion in the expansion). 8 starting classes. Weapons and spells are found (chests, bosses, enemy drops). 27 weapons, 27 spells, 6 regions, 9 enemy types, 9 bosses, flasks, motes, beacons, equip-load tiers, 5 save slots, weather, day/night, minimap and map, synthesized audio, settings with post-processing, New Game+.
+## What is in it
+- **Opening:** pick a class, watch the intro cinematic (a Ring Stayer knocks you out), wake in the Castle Dungeon, find your gear, fight Ring Stayers, loot them, and climb out. The dungeon is lit by real torch lights and a lantern that follows you (only inside the dungeon).
+- **The Stranger** meets you outside, gives you a permanent horse and the Kindling Stone, and explains the leveling pillars. Y calls, mounts and dismounts the horse; G at a pillar rests, levels up and travels.
+- **Gear:** you start unarmed; your class kit is found in the dungeon. Armor is worn per slot (head, chest, hands, legs): 13 sets with simple placeholder models, one distinct set per class, and an unarmored character shows no armor. Weapons, spells and armor pieces are found (chests, bosses, enemy drops).
+- **World:** Hollow Keep and 5 themed regions, 9 enemy types plus Ring Stayers, 9 bosses, weather, day/night, minimap and map, New Game+.
+- **Systems:** 27 weapons + Bare Fists, 27 spells, flasks (refilled by resting and by respawning), motes, equip load, 5 save slots, synthesized audio, settings with post-processing.
 
 ## Layout
-`main.js` wiring and loop | `player.js` `armor.js` | `intro.js` `dungeon.js` | `combat.js` | `enemies.js` `bosses.js` | `magic.js` `items.js` `loot.js` `classes.js` | `progress.js` | `world.js` `regions.js` `castle.js` `extras.js` | `guide.js` `ui.js` `settings.js` `debug.js` | `save.js` `audio.js` | `models.js` (procedural models) `assets.js` `charmodel.js` (GLB pipeline) | `lore.js` (all story text) | `selftest.js`.
+`main.js` wiring and loop | `player.js` `armor.js` | `intro.js` `dungeon.js` `npc.js` `dialogue.js` | `combat.js` | `enemies.js` `bosses.js` | `magic.js` `items.js` `loot.js` `classes.js` | `progress.js` | `world.js` `regions.js` `castle.js` `extras.js` | `guide.js` `ui.js` `settings.js` `debug.js` | `save.js` `audio.js` | `models.js` `assets.js` `charmodel.js` | `lore.js` | `selftest.js` `util.js`
 
 ## Story text
-All lore lives in `lore.js` (placeholder until the real lore is written). See `LORE_FOR_FRIEND.md`.
+All lore and NPC dialogue live in `lore.js` (placeholder until the real lore is written). See `LORE_FOR_FRIEND.md`.
 
 ## 3D models
 Procedural models are the fallback; GLB models plug in without code changes once listed in `assets/manifest.json`. Docs: `ASSET_PIPELINE.md` (architecture), `ASSET_SPEC.md` (requirements and prompts), `PILOT_PROMPTS.md` (first batch).
 
 ## Testing
-Open `index.html?selftest` for a scripted in-browser test (classes, loot, save round trip, combat, enemy-wall collision, hotkey typing guard, asset loader, animation mapping, model fallback, all 9 bosses, performance probe). It does not write your saves. Press F3 for a live FPS/draw-call overlay. Optional: `sh tools/node-harness/run.sh` runs the game logic in Node with a fake Three.js (no rendering), see tools/node-harness/README.md.
+Open `index.html?selftest` for a scripted in-browser test of the real game (classes, loot, saves, combat, collisions, assets, the opening, dungeon lighting, the Stranger, the horse, pillars, armor, all bosses, a performance probe). It does not write your saves. F3 shows a live performance overlay. Optional: `sh tools/node-harness/run.sh` runs the same logic in Node with a fake Three.js (no rendering; see tools/node-harness/README.md).

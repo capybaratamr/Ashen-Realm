@@ -3,7 +3,7 @@
 - [x] 2 Flask recharge-after-death bug (fixed and tested, including repeated deaths and dying mid-drink)
 - [x] 3 Class-selection transition + intro cinematic
 - [x] 4 Dungeon escape + interactive tutorial (dark underground dungeon). Placeholder art only
-- [ ] 5 Mysterious man, horse (permanent, saved), leveling pillars (today: beacons + the Kindling Stone gate)
+- [x] 5 Dungeon lighting, the Stranger, permanent horse, leveling pillars (the Kindling Stone now comes from the Stranger; pillars are the existing beacons plus a ring and a beam). Placeholder models for the man, horse and pillar. Not browser-verified
 - [~] 6 Piece-by-piece armor: DONE = per-slot equipment, 13 sets with simple models, class-specific sets, owned-piece menu, armor drops, bare character. LEFT = per-enemy loot tables, quest/boss/hidden-location armor rewards, balance, Hunyuan3D models in the same slots
 - [ ] 7 World about 5x larger, irregular continent, castle in the far south
 - [ ] 8 Fog-of-war map, northward progression

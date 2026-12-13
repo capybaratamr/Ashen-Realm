@@ -7,11 +7,32 @@ import { Enemy } from './enemies.js';
 import { giveKit } from './classes.js';
 import { heightAt } from './world.js';
 const X0 = DUNGEON.x, Z0 = DUNGEON.z, H = 6, UPV = new THREE.Vector3(0, 2, 0);
+// Real lights for the dungeon, used only while the player is inside it (all are hidden outside, so the overworld is untouched):
+// 3 point lights that hop to the torches nearest the player (a fixed pool: nothing is added or removed per frame, no shadows), a spot lantern
+// that follows the player and lights what they face, and a small fill light. Three 0.160 uses physical units (candela), hence the large numbers.
+class DungeonLights {
+  constructor(p, w, spots) {
+    Object.assign(this, { p, w, spots, on: false, t: 0 }); const sc = w.scene;
+    this.torches = [0, 1, 2].map(() => { const l = new THREE.PointLight(0xff9a4a, 0, 15, 2); l.visible = false; sc.add(l); return l; });
+    this.lantern = new THREE.SpotLight(0xffd9a0, 0, 26, .75, .65, 2); this.lantern.visible = false; sc.add(this.lantern, this.lantern.target);
+    this.fill = new THREE.PointLight(0xffd9a0, 0, 9, 2); this.fill.visible = false; sc.add(this.fill);
+  }
+  all() { return [...this.torches, this.lantern, this.fill]; }
+  update(dt) {
+    const p = this.p, inside = inDungeon(p.pos.x, p.pos.z);
+    if (inside !== this.on) { this.on = inside; for (const l of this.all()) { l.visible = inside; if (!inside) l.intensity = 0; } }
+    if (!inside) return; this.t += dt;
+    const near = this.spots.map(s => [s, Math.hypot(s.x - p.pos.x, s.z - p.pos.z)]).sort((a, b) => a[1] - b[1]);
+    this.torches.forEach((l, i) => { l.position.copy(near[i][0]); l.intensity = 70 * (1 + .08 * Math.sin(this.t * 9 + i * 2.3)); }); // gentle flicker
+    const f = p.forward(); this.lantern.position.set(p.pos.x + f.x * .3, p.pos.y + 1.7, p.pos.z + f.z * .3); this.lantern.target.position.set(p.pos.x + f.x * 9, p.pos.y + .8, p.pos.z + f.z * 9); this.lantern.intensity = 150;
+    this.fill.position.set(p.pos.x, p.pos.y + 1.6, p.pos.z); this.fill.intensity = 14;
+  }
+}
 export class Dungeon {
   constructor(p, w, ui, extras, intro, sound) {
     Object.assign(this, { p, w, ui, intro, sound, cellOpen: false, was: false, bars: [], doorCols: [] }); const sc = w.scene;
     const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, ...o }), glow = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
-    const stone = mat(0x3a4a4d), dark = mat(0x22302f), rust = mat(0x6a4a30);
+    const stone = mat(0x6a655e), dark = mat(0x45403a), rust = mat(0x7a5a3a);
     const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(X0 + x, y, Z0 + z); sc.add(o); return o; };
     const wall = (ax, az, bx, bz) => { // axis-aligned wall: a box plus overlapping circle colliders
       const len = Math.hypot(bx - ax, bz - az), horiz = Math.abs(bz - az) < 1e-6; add(new THREE.BoxGeometry(horiz ? len : 1, H, horiz ? 1 : len), stone, (ax + bx) / 2, H / 2, (az + bz) / 2);
@@ -25,7 +46,12 @@ export class Dungeon {
       [52, -8, 64, -8], [52, 8, 64, 8], [52, -8, 52, -3], [52, 3, 52, 8], [64, -8, 64, 8]].forEach(a => wall(...a)); // stairs room
     add(new THREE.PlaneGeometry(140, 80), dark, 0, .02, 0).rotation.x = -Math.PI / 2; // floor
     add(new THREE.PlaneGeometry(140, 80), dark, 0, H, 0).rotation.x = Math.PI / 2; // stone ceiling
-    [[-25, -3.6], [-12, -3.4], [0, -3.4], [8, 3.4], [16, -3.4], [26, -8], [26, 8], [40, -2.4], [46, 2.4], [56, -7], [56, 7], [6, -13], [-24, 3.4]].forEach(([x, z]) => add(new THREE.SphereGeometry(.2, 8, 6), glow(0xff9a40), x, 3.2, z)); // wall torches (flame glow; the real light is your lantern)
+    const rooms = [[-25, 0], [0, 0], [6, -9], [27, 0], [44, 0], [58, 0]];
+    this.torchSpots = [[-25, -3.6], [-12, -3.4], [0, -3.4], [8, 3.4], [16, -3.4], [26, -8], [26, 8], [40, -2.4], [46, 2.4], [56, -7], [56, 7], [6, -13], [-24, 3.4]].map(([x, z]) => { // wall torches: a flame, a bracket, and a spot for a real light
+      add(new THREE.SphereGeometry(.2, 8, 6), glow(0xff9a40), x, 3.2, z); add(new THREE.BoxGeometry(.12, .5, .12), rust, x, 2.9, z); let best = rooms[0], bd = 1e9; for (const r of rooms) { const d = Math.hypot(x - r[0], z - r[1]); if (d < bd) { bd = d; best = r; } }
+      const dx = best[0] - x, dz = best[1] - z, l = Math.hypot(dx, dz) || 1; return new THREE.Vector3(X0 + x + dx / l * .7, 3, Z0 + z + dz / l * .7); // the light sits just in front of the wall
+    });
+    this.lights = new DungeonLights(p, w, this.torchSpots);
     [[24, -6], [30, 6], [27, 0]].forEach(([x, z]) => add(new THREE.BoxGeometry(.06, 4, .06), rust, x, H - 2, z)); // hanging chains
     add(new THREE.BoxGeometry(3, .4, 1.4), rust, -27, .3, -3.5); add(new THREE.CylinderGeometry(.3, .25, .5, 8), rust, -22, .3, 3); // cell bed + bucket
     add(new THREE.BoxGeometry(.3, .8, .8), mat(0x8a8070, { emissive: 0x2a2418 }), -29.6, 1, 0); // the loose stone (faintly lit so players notice it)
@@ -47,7 +73,7 @@ export class Dungeon {
     if (this.cellOpen) return; this.cellOpen = true; this.bars.forEach(b => this.w.scene.remove(b)); for (const c of this.doorCols) { const i = this.w.colliders.indexOf(c); if (i >= 0) this.w.colliders.splice(i, 1); }
     if (!this.p.opened.includes('cell')) this.p.opened.push('cell'); if (!quiet) this.ui.damage(this.p.pos.clone().add(UPV), 'The cell door creaks open', '#ffe9a0');
   }
-  enter() { const p = this.p; p.pos.set(X0 - 25, 0, Z0); p.vel.set(0, 0, 0); p.face = Math.PI / 2; p.state = 'free'; p.spawn.set(X0 - 25, 0, Z0); p.hp = Math.round(p.maxHp * .7); this.w.lantern = true; this.was = true; }
-  exit() { const p = this.p; p.dungeonDone = true; p.pos.set(0, heightAt(0, 14), 14); p.vel.set(0, 0, 0); p.spawn.set(0, heightAt(0, 8), 8); this.w.lantern = false; this.was = false; this.intro.flash(); }
-  update() { this.w.lantern = inDungeon(this.p.pos.x, this.p.pos.z); } // underground: only your lantern (and the wall torches' glow) lights it
+  enter() { const p = this.p; p.pos.set(X0 - 25, 0, Z0); p.vel.set(0, 0, 0); p.face = Math.PI / 2; p.state = 'free'; p.spawn.set(X0 - 25, 0, Z0); p.hp = Math.round(p.maxHp * .7); this.was = true; }
+  exit() { const p = this.p; p.dungeonDone = true; p.pos.set(0, heightAt(0, 14), 14); p.vel.set(0, 0, 0); p.spawn.set(0, heightAt(0, 8), 8); this.was = false; this.intro.flash(); }
+  update(dt) { this.lights.update(dt); }
 }

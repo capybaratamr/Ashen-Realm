@@ -63,3 +63,13 @@
 - The base character no longer has armor built into its body: unarmored = plain clothes and skin; each worn piece (and a cape, where the set has one) appears only when equipped
 - Armor is no longer free: you own only your class set (returned in the dungeon); the pillar menu lists only owned pieces per slot; armor pieces can drop from chests and enemies; pieces from different sets can be mixed; duplicates become motes
 - Saves store per-slot equipment and owned pieces; older saves load their old set as owned pieces
+## Phase 5: dungeon lighting, the Stranger, the permanent horse, leveling pillars
+- Lighting: two root causes found. (1) Three.js 0.160 point/spot lights use physical units (candela); the old lantern light was 2.2, i.e. visibly nothing. (2) The dungeon fog ended at 34 but started at 40 (near > far), which can fog the whole scene out. Now: 3 real PointLights hop to the torches nearest the player (a fixed pool, no shadows), a SpotLight lantern follows the player and lights what they face, a small fill light, hemisphere-only ambient, lighter stone materials, and fog near/far kept valid. All dungeon lights are hidden outside the dungeon; overworld lighting is untouched (a test compares sun, ambient and fog before and after a dungeon visit)
+- The Lantern Warden's torch (same bug class: 2.5 candela) now works (60) and is only visible during that fight
+- The Stranger (npc.js, dialogue.js): waits in the courtyard after the escape, approaches you automatically, talks (Enter / Space / click), gives you the horse, the Kindling Stone and 200 ashmotes; talk to him again with G. All his words are in lore.js (MAN_NAME, MAN_LINES)
+- Horse: Y calls her when she is far, mounts when she is beside you, dismounts when riding. Permanent (saved as a flag); survives death and travel; cannot be ridden in the dungeon or boss fights; the camera pulls back and rises while riding
+- Pillars: lit pillars get a glowing ring and a light beam; clearer prompts and a one-line explanation of leveling in the menu
+- Tutorial: four new steps (meet the stranger, call/mount the horse, rest at the pillar, level up)
+- Bug found while testing: key presses during a menu or dialogue still acted (e.g. Space rolled) because the player update ran with dt = 0; paused frames now discard key presses
+- Bug found while writing docs: an earlier README edit wrote a literal backslash-1 and deleted a heading; README rewritten
+- Tests: 38 self-test + 21 action scenarios in the Node harness, all passing

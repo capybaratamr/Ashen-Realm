@@ -21,3 +21,6 @@ You start inside **Hollow Keep**, a walled castle, and cannot leave until you be
 - Keep every quote mark and comma. Use \' before an apostrophe inside single quotes (it\'s), or use "double quotes".
 - Plain text only: no `<` or `>` characters.
 - Don't rename the beacons (the tutorial looks for "Hollow Beacon").
+
+## New in Phase 5: the Stranger
+`MAN_NAME` and `MAN_LINES` in lore.js hold everything the Mysterious Man says. At the first meeting `greet`, `horse` and `pillar` play in order. Keep the FIRST line of `horse` as the moment he hands over the horse, and the SECOND line of `pillar` as the moment he hands over the Kindling Stone and ashmotes (the game triggers those on those lines). `again` is what he says when the player talks to him later. Keep the instructions (Y for the horse, G and + at the pillars) somewhere in his lines, since the tutorial relies on him to teach them.

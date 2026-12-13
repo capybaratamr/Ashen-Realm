@@ -149,7 +149,7 @@ export class Bosses {
     this.list = DEFS.map(d => new Boss(scene, d, this)); w.enemies.push(...this.list); w.bosses = this.list;
     for (const b of this.list) if (p.bossesDown.includes(b.d.id)) { b.defeated = true; b.hp = 0; b.dead = 1e9; b.mesh.visible = false; }
     const sg = new THREE.SphereGeometry(.4, 8, 6); for (let i = 0; i < 20; i++) { const m = new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ color: 0xff6a40 })); m.visible = false; scene.add(m); this.pool.push({ m, life: 0, vel: new THREE.Vector3() }); }
-    this.torch = new THREE.PointLight(0xffc070, 0, 16); scene.add(this.torch);
+    this.torch = new THREE.PointLight(0xffc070, 0, 16); this.torch.visible = false; scene.add(this.torch);
     const mk = (css, html = '') => { const e = document.createElement('div'); e.style.cssText = 'position:fixed;font-family:Georgia,serif;color:#e8dcc0;pointer-events:none;' + css; e.innerHTML = html; document.body.appendChild(e); return e; };
     this.bar = mk('left:20%;right:20%;bottom:40px;display:none;z-index:5', '<div style="text-align:center;font-size:20px;letter-spacing:2px;margin-bottom:4px;text-shadow:0 0 6px #000"></div><div style="height:14px;background:#000a;border:1px solid #ffffff44"><i style="display:block;height:100%;width:100%;background:#a0262e"></i></div>');
     this.bn = this.bar.children[0]; this.bf = this.bar.children[1].firstChild;
@@ -178,7 +178,7 @@ export class Bosses {
     respawnAll(w); this.over.style.display = 'none'; this.ui.menu = false; this.say('New Game+ ' + p.ng);
   }
   update(dt) {
-    const w = this.w, p = this.p; this.torch.position.set(p.pos.x, p.pos.y + 2.5, p.pos.z); this.torch.intensity = (w.darkness || w.lantern) ? 2.2 : 0;
+    const w = this.w, p = this.p; this.torch.position.set(p.pos.x, p.pos.y + 2.5, p.pos.z); this.torch.visible = !!w.darkness; this.torch.intensity = w.darkness ? 60 : 0; // Three 0.160 point lights are in candela: 2.2 lit nothing
     if (this.cine) this.tickCine(); else { const b = this.list.find(b => b.wantIntro); if (b) { b.wantIntro = false; this.startCine(b); } }
     const act = this.list.find(b => b.active); w.bossActive = !!act; this.bar.style.display = act ? 'block' : 'none'; if (act) { this.bn.textContent = act.name; this.bf.style.width = Math.max(0, act.hp / act.maxHp * 100) + '%'; }
     for (const q of this.pool) { if (q.life <= 0) continue; q.life -= dt; q.m.position.addScaledVector(q.vel, dt); if (Math.hypot(p.pos.x - q.m.position.x, p.pos.z - q.m.position.z) < 1 && Math.abs(p.pos.y + 1 - q.m.position.y) < 1.6) { p.receive(q.src, q.hit, w.ctx); q.life = 0; } if (q.life <= 0) q.m.visible = false; }

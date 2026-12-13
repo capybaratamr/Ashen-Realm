@@ -17,6 +17,18 @@ export function buildKnight() { // the UNARMORED character: plain clothes and sk
   const slots = { head: anchor(body, 0, 1.95, 0), chest: anchor(body, 0, 0, 0), handR: anchor(arm, 0, -.46, 0), handL: anchor(body, -.55, 1.02, 0), legL: anchor(legs[0], 0, 0, 0), legR: anchor(legs[1], 0, 0, 0) };
   return { group: g, body, arm, blade, shield, legs, cape, capeMat, torsoMat: shirt, slots };
 }
+export function buildHorse() { // placeholder horse (final model: Hunyuan3D key 'horse'); legs are returned so they can swing
+  const g = new THREE.Group(), mm = M(0x5a4636), dk = M(0x2a2018), legs = [];
+  box(.8, .8, 1.8, mm, 0, 1, 0, g); box(.35, .8, .35, mm, 0, 1.5, 1, g); box(.35, .4, .7, mm, 0, 1.9, 1.4, g); box(.1, .5, .3, dk, 0, 1.75, .75, g); box(.1, .5, .1, dk, 0, 1.1, -.95, g); box(.7, .1, .5, dk, 0, 1.43, -.1, g);
+  [[-.3, .8], [.3, .8], [-.3, -.8], [.3, -.8]].forEach(([x, z]) => { const l = new THREE.Group(); l.position.set(x, .7, z); box(.2, .7, .2, mm, 0, -.35, 0, l); g.add(l); legs.push(l); });
+  return { group: g, legs };
+}
+export function buildMan() { // placeholder for the Mysterious Man: hooded, cloaked, with a staff and a lantern (final model: key 'npc:man')
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const robe = M(0x2a2e3a), hood = M(0x1c1e26), trim = M(0x6a6a74);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(.6, 1.9, 10), robe); cone.position.y = .95; body.add(cone); ball(.27, hood, 0, 2.0, 0, body); box(.22, .2, .1, M(0x0a0a0c), 0, 1.98, .2, body);
+  box(.06, 2.3, .06, trim, .6, 1.15, .2, body); ball(.14, new THREE.MeshBasicMaterial({ color: 0xffb347 }), .6, 2.3, .2, body);
+  return { group: g, body };
+}
 const LOOK = {
   'Husk Soldier': { sc: 1, torso: [.8, .9, .5], glow: 0xff3030, weapon: 'sword', helm: 1, shield: 1 },
   'Ember Wretch': { sc: 1.05, torso: [.85, .9, .5], glow: 0xff7a2a, weapon: 'torch', horns: 1, core: 1 },

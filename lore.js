@@ -59,3 +59,13 @@ export const CLASS_LORE = {
 
 // The castle's name (used in boss speeches and banners). Placeholder until the real lore is written.
 export const CASTLE_NAME = 'Hollow Keep';
+
+// The Mysterious Man (placeholder words). 'greet', 'horse' and 'pillar' play in order at the first meeting; 'again' is what he says when you talk to him later.
+// The gift of the horse happens at the FIRST line of 'horse'; the Kindling Stone and starting ashmotes at the SECOND line of 'pillar'.
+export const MAN_NAME = 'The Stranger';
+export const MAN_LINES = {
+  greet: ['You made it out. Few do.', 'This castle is not safe. Every hall belongs to the Ring Stayers, and they do not forget a face.'],
+  horse: ['You will not get far on foot. Here: she is yours, now and always.', 'Press Y to call her. When she stands beside you, press Y again to mount, and Y once more to climb down. Wherever you are, she will come when called.'],
+  pillar: ['See that pillar? There are more beyond these walls. Rest at one with G and you will be restored, your flasks refilled.', 'Take this stone and these ashmotes. At a pillar you can spend ashmotes to grow stronger: pick an attribute and press +. Every level costs more than the last.', 'Go on, try it.'],
+  again: ['Call your horse with Y. Spend ashmotes at the pillars with G. And mind the Ring Stayers.']
+};

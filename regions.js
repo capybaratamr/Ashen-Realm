@@ -21,4 +21,4 @@ export const ARENAS = [[0, -22, 14], [125, -25, 24], [60, 120, 22], [-105, 85, 2
 // The castle dungeon (tutorial): a flat, sealed complex far outside the overworld. Geometry lives in dungeon.js.
 export const DUNGEON = { x: 600, z: 600, hx: 70, hz: 40 };
 export const inDungeon = (x, z) => Math.abs(x - DUNGEON.x) < DUNGEON.hx && Math.abs(z - DUNGEON.z) < DUNGEON.hz;
-export const DUNGEON_REGION = { id: 'dungeon', name: 'Castle Dungeon', cx: DUNGEON.x, cz: DUNGEON.z, r: 70, col: [.2, .2, .22], sky: 0x0b0a09, fog: 34, amp: 0, enemies: [], lore: 'Cold stone, and older cries.' };
+export const DUNGEON_REGION = { id: 'dungeon', name: 'Castle Dungeon', cx: DUNGEON.x, cz: DUNGEON.z, r: 70, col: [.2, .2, .22], sky: 0x0b0a09, fog: 48, fogNear: 8, amp: 0, enemies: [], lore: 'Cold stone, and older cries.' };

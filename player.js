@@ -26,12 +26,13 @@ export class CameraRig { // third-person orbit camera with soft lock-on
   }
   update(dt, pl, fx) {
     if (this.cine) { this.cam.position.copy(this.cine.pos); this.cam.lookAt(this.cine.look); return; } // boss intro cinematic
+    this.dist += ((pl.mounted ? 8.6 : 6.5) - this.dist) * Math.min(1, dt * 4); // the camera pulls back while riding
     if (this.target) { // soft lock: ease yaw toward the line player->target
       const d = V.subVectors(this.target.pos, pl.pos), want = Math.atan2(d.x, d.z) + Math.PI;
       this.yaw += wrap(want - this.yaw) * Math.min(1, dt * 6); this.pitch += (.3 - this.pitch) * Math.min(1, dt * 4);
     }
     const f = new THREE.Vector3(Math.sin(this.yaw) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(this.yaw) * Math.cos(this.pitch));
-    const look = pl.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), p = look.clone().addScaledVector(f, this.dist);
+    const look = pl.pos.clone().add(new THREE.Vector3(0, pl.mounted ? 2.1 : 1.5, 0)), p = look.clone().addScaledVector(f, this.dist);
     p.y = Math.max(p.y, heightAt(p.x, p.z) + .6); // don't clip below terrain
     if (fx.shake > 0) { p.x += (Math.random() - .5) * fx.shake * (fx.shakeMul ?? 1); p.y += (Math.random() - .5) * fx.shake * (fx.shakeMul ?? 1); fx.shake = Math.max(0, fx.shake - dt * 2); }
     this.cam.position.copy(p); this.cam.lookAt(look);
@@ -56,7 +57,7 @@ export class Player {
   constructor(scene) {
     this.pos = new THREE.Vector3(0, 0, 8); this.vel = new THREE.Vector3(); this.face = Math.PI; this.name = 'You'; this.isEnemy = false;
     this.hp = this.maxHp = 100; this.stam = this.maxStam = 100; this.regen = 0; this.poise = this.maxPoise = 35; this.poiseT = 0; this.res = {}; this.slow = 1;
-    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.equip = { head: null, chest: null, hands: null, legs: null }; this.ownA = []; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
+    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.equip = { head: null, chest: null, hands: null, legs: null }; this.ownA = []; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.horse = false; this.manMet = false; this.levelTaught = false; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
     this.state = 'free'; this.t = 0; this.combo = 0; this.mv = null; this.hitDone = false; this.queued = false; this.gcd = 0; this.charge = 0;
     this.iframes = false; this.onGround = true; this.plunge = false; this.dir = new THREE.Vector3(); this.dead = false;
     const m = buildKnight(); this.mesh = m.group; this.body = m.body; this.arm = m.arm; this.blade = m.blade; this.shield = m.shield; this.legs = m.legs; this.cape = m.cape; this.torsoMat = m.torsoMat; scene.add(this.mesh); this.armorSlots = m.slots; this.capeMat = m.capeMat; this.armorSig = null; this.glb = new ModelSlot(this, 'player', [this.body, ...this.legs]); // NOTE: this.slot is the SPELL slot index
@@ -157,7 +158,7 @@ export class Player {
     if (this.absorb > 0) { const a = Math.min(this.absorb, d); this.absorb -= a; d -= a; if (d <= 0) return; } // Mirror Ward
     this.hp -= d;
     if (this.hp <= 0 && !this.dead) {
-      this.dead = true; const ui = this.ctx.ui; ui.msg(true); dropMotes(this);
+      this.dead = true; const ui = this.ctx.ui; ui.msg(true); dropMotes(this); this.mounted = false;
       setTimeout(() => { restoreAll(this); this.pos.copy(this.spawn); respawnAll(this.world); this.vel.set(0, 0, 0); this.dead = false; this.state = 'free'; this.status.reset(); ui.msg(false); }, 2500);
     }
   }
@@ -188,6 +189,7 @@ export class Player {
   }
   update(dt, cam, world, ui, fx) {
     this.ctx = world.ctx; this.world = world;
+    if (dt === 0) for (const k in pressed) delete pressed[k]; // paused (menu, dialogue): never act on key presses
     if (this.mounted) { delete pressed.Mouse0; delete pressed.KeyE; delete pressed.KeyT; delete pressed.KeyC; } // no fighting from the saddle
     if (this.dead) { for (const k in pressed) delete pressed[k]; return; }
     const inp = new THREE.Vector3((K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0), 0, (K.KeyS ? 1 : 0) - (K.KeyW ? 1 : 0)), moving = inp.lengthSq() > 0;
