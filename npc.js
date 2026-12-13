@@ -19,8 +19,17 @@ export class Man {
   }
   act(name) {
     const p = this.p, say = (t, c) => this.ui.damage(p.pos.clone().add(new THREE.Vector3(0, 2.4, 0)), t, c || '#ffd27a');
-    if (name === 'horse') { p.horse = true; this.extras.placeHorse(MX + 2.6, MZ + 1); if (this.sound) this.sound.sfx('whistle'); say('You were given a horse'); }
-    else if (name === 'level') { if (!p.keyItems.includes('kindling')) p.keyItems.push('kindling'); if (!p.levelTaught) { p.levelTaught = true; p.motes += 200; } say('Kindling Stone, +200 motes: you can now level up at pillars'); }
+    if (name === 'horse') {
+      const firstGift = !p.horse;
+      p.horse = true;
+      if (!this.extras.horsePlaced) this.extras.placeHorse(MX + 2.6, MZ + 1);
+      if (firstGift) { if (this.sound) this.sound.sfx('whistle'); say('The horse is yours. Press Y to call her.'); }
+    } else if (name === 'level') {
+      const firstLesson = !p.levelTaught;
+      if (!p.keyItems.includes('kindling')) p.keyItems.push('kindling');
+      if (firstLesson) { p.levelTaught = true; p.motes += 200; }
+      say(firstLesson ? 'The Kindling Stone is yours. +200 ashmotes. You can now level up at pillars.' : 'Use the Kindling Stone at a pillar to level up.');
+    }
   }
   update(dt) {
     const p = this.p, near = Math.hypot(p.pos.x - MX, p.pos.z - MZ); this.mesh.visible = p.dungeonDone;

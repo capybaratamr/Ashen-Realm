@@ -1,4 +1,9 @@
 # Changelog
+## Technical-director follow-up
+- Removed Orsolt's duplicate Kindling Stone drop so the Stranger owns the leveling unlock, and corrected the pillar-menu hint.
+- Made the Stranger's horse placement and +200 ashmote lesson idempotent when the dialogue is replayed.
+- Clarified current phase status and that prior harness results have not been independently rerun in this review.
+
 ## Phase 2
 - combat.js: damage types + resists, poise/stagger, bleed/poison/frost buildup meters, pooled particles, applyHit()
 - enemies.js: 4 melee enemies with telegraphed attacks (state machine), stagger, parried/riposte window

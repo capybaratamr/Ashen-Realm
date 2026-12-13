@@ -1,5 +1,7 @@
 # Ashen Realm: review packet for the Technical Director (round 2)
 
+> Historical review notes follow. The current archive has advanced beyond the Round 4 snapshot near the end of this file; see the technical-director follow-up for the current review state.
+
 ## Scope and state
 Three.js 0.160.0 dark-fantasy action RPG, vanilla ES modules, no build step, GitHub Pages compatible. 26 modules, ~1588 lines. Feature scope: 6 regions, 9 enemy types, 9 bosses, 27 weapons, 27 spells, 8 classes, castle start, item discovery, saves, audio, settings. Phase 9 (towns, trading, quests) is NOT started. Lore is placeholder (lore.js unchanged this round).
 
@@ -52,3 +54,11 @@ Implemented: dungeon lighting (real lights + fog fix), the Stranger and dialogue
 Verified in the Node harness (fake Three.js): 38 self-test and 21 action scenarios pass, including: dungeon lights exist, are visible only inside, number 5 (3 torches + lantern + fill), have physical-unit intensities, the lantern aims ahead of the player and follows it; every key dungeon location receives at least 0.97 candela/d2 from the nearest torch (threshold 0.45); fog near stays below far; sun, ambient and fog return to their overworld values after leaving; the Stranger appears after the escape and starts talking by himself, the dialogue advances and ends, gives the horse, the Kindling Stone and exactly 200 ashmotes once; the horse is called when far, mounted when near, rides faster than walking, the camera distance changes 6.5 <-> 8.6, she survives death and a trip to another region, and cannot be ridden in the dungeon; pillar level-ups spend exactly 60 x 1.14^level (68 then 78), refuse when too poor, and the lit pillar shows its beam; the tutorial steps advance in order; keys pressed while paused do nothing.
 NOT verified: any visual result (is the dungeon bright enough and still moody? how do the flames and beams look? the placeholder man and horse?), whether 7-8 lights run well on weak GPUs, the shader recompile hitch when the light count changes on entering or leaving the dungeon, the dialogue box styling, real browser input. Brightness was checked numerically (inverse-square from the light constants), not by looking at it. If it looks too dark or too bright, tune the constants in DungeonLights (torch 70, lantern 150, fill 14) and the dungeon ambient override in guide.js (hemisphere .55).
 Known remaining issues: the Stranger stands in the OLD Hollow Keep courtyard (the new castle and town come in later phases); Orsolt and his Kindling Stone drop still exist (redundant now); the man, horse and pillar are placeholders for Hunyuan3D models (keys npc:man, horse).
+
+## Technical-director follow-up (2026-12-13)
+
+- Removed Orsolt's duplicate Kindling Stone reward. The Stranger is now the single source of the leveling unlock, matching the Phase 5 story.
+- Updated the pillar-menu hint so it directs players to the Stranger instead of Orsolt.
+- Made the Stranger's horse and leveling reward messages safe to replay: the horse is not relocated if already placed, and the +200 ashmotes are granted only on the first lesson.
+- Updated TODO and README status text to reflect the current feature state. The Round 3/4 notes above remain historical snapshots, not current status.
+- No tests were run during this review. The archive's prior harness results are reported by its author; they were not independently reproduced here. Real-browser appearance, input and performance remain unverified.

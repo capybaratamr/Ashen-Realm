@@ -191,7 +191,7 @@ export async function runSelfTest(g) {
     for (let i = 0; i < 420; i++) { g.step(1 / 60); p.hp = p.maxHp; if (bosses.cine) bosses.skip = true; seen.add(b.s); ok(Number.isFinite(b.pos.x + b.pos.z + b.hp), 'boss state became NaN'); }
     ok(b.active, 'boss never engaged'); ok(seen.has('windup'), 'boss never telegraphed an attack (states: ' + [...seen] + ')');
     for (let i = 0; i < 4 && !b.defeated; i++) b.takeDamage(1e9); frames(3);
-    ok(b.defeated && p.bossesDown.includes(d.id) && p.relics.includes(d.relic), 'defeat / relic not granted'); if (d.id === 'gate') ok(castle.open && p.keyItems.includes('kindling'), 'castle gate did not open or key item missing'); return 'states: ' + [...seen].join(',');
+    ok(b.defeated && p.bossesDown.includes(d.id) && p.relics.includes(d.relic), 'defeat / relic not granted'); if (d.id === 'gate') ok(castle.open, 'castle gate did not open'); return 'states: ' + [...seen].join(',');
   });
   p.litBeacons = beacons;
   await t('performance probe (informational)', async () => {

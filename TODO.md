@@ -4,15 +4,16 @@
 - [x] 3 Class-selection transition + intro cinematic
 - [x] 4 Dungeon escape + interactive tutorial (dark underground dungeon). Placeholder art only
 - [x] 5 Dungeon lighting, the Stranger, permanent horse, leveling pillars (the Kindling Stone now comes from the Stranger; pillars are the existing beacons plus a ring and a beam). Placeholder models for the man, horse and pillar. Not browser-verified
-- [~] 6 Piece-by-piece armor: DONE = per-slot equipment, 13 sets with simple models, class-specific sets, owned-piece menu, armor drops, bare character. LEFT = per-enemy loot tables, quest/boss/hidden-location armor rewards, balance, Hunyuan3D models in the same slots
+- [~] 6 Piece-by-piece armor: per-slot equipment, 13 placeholder sets, class-specific sets, owned-piece menu, armor drops and bare character are implemented. LEFT = per-enemy loot tables, quest/boss/hidden-location armor rewards, balance, Hunyuan3D models in the same slots
 - [ ] 7 World about 5x larger, irregular continent, castle in the far south
-- [ ] 8 Fog-of-war map, northward progression
+- [~] 8 Full map and region discovery exist. LEFT = true fog-of-war and northward story progression
 - [ ] 9 New castle + town
-- [ ] 10 Ring Stayer variants for harder places (3 weapon variants exist already)
+- [~] 10 Three Ring Stayer weapon variants exist. LEFT = place and balance their stronger variants in harder areas
 - [ ] 11 Pargillion, The Soot + throne-room arena + weapon Death (today: Orsolt in the great hall)
 - [ ] 12 Castle exit gate tied to Pargillion
-- [ ] 13 More biomes, ruins, camps, castles, enemy groups
-- [ ] 14 Dedicated boss arenas across the world
+- [~] 13 Six themed regions and several enemy groups exist. LEFT = expand the world with meaningful ruins, camps, castles and encounters
+- [~] 14 Boss arena locations exist for the current bosses. LEFT = build and visually review distinct arena environments across the expanded world
 - [ ] 15 Side quests, NPCs, merchants, the King
-- [ ] 16 Optimization pass (instancing, LOD, culling) and a real-browser test pass
-- Still true: nothing has been run in a real browser; Hunyuan3D models are not delivered yet (all characters are placeholders); lore.js is placeholder (CASTLE_NAME added)
+- [~] 16 Some low-cost measures exist (shared geometry, distant-enemy sleep, low-end settings). LEFT = profile in a real browser, then add targeted instancing/LOD/culling and verify Windows/Mac performance
+- Phase 5 code is implemented, but its visual lighting, dialogue, horse and browser input remain unverified in a real browser
+- Still true: Hunyuan3D models are not delivered yet (characters and armor use placeholders); lore.js is placeholder
