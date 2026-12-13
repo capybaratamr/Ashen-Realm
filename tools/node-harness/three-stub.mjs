@@ -29,8 +29,8 @@ export class Group extends Object3D { } export class Bone extends Object3D { get
 export class Mesh extends Object3D { constructor(g, m) { super(); this.geometry = g; this.material = m; } get isMesh() { return true; } }
 export class Points extends Mesh { } export class Scene extends Object3D { constructor() { super(); this.background = null; this.fog = null; } }
 export class Fog { constructor(c, n, f) { this.color = new Color(c); this.near = n; this.far = f; } }
-class Light extends Object3D { constructor() { super(); this.intensity = 1; } }
-export class HemisphereLight extends Light { } export class DirectionalLight extends Light { } export class PointLight extends Light { }
+class Light extends Object3D { constructor(c, i = 1, d = 0, k = 2) { super(); this.intensity = i; this.distance = d; this.decay = k; } }
+export class HemisphereLight extends Light { } export class DirectionalLight extends Light { } export class PointLight extends Light { } export class SpotLight extends Light { constructor(c, i, d, angle, pen, k = 2) { super(c, i, d, k); this.angle = angle; this.penumbra = pen; this.target = new Object3D(); } }
 export class PerspectiveCamera extends Object3D { constructor(fov, aspect) { super(); this.fov = fov; this.aspect = aspect; } updateProjectionMatrix() { } }
 class Material { constructor(o = {}) { Object.assign(this, o); this.color = new Color(o.color ?? 0xffffff); this.emissive = new Color(o.emissive ?? 0); this.opacity = o.opacity ?? 1; }
   clone() { const m = new this.constructor({}); m.color.set(this.color); m.emissive.set(this.emissive); return m; } dispose() { } }
