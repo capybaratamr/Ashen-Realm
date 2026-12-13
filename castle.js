@@ -155,6 +155,14 @@ export class Castle {
     }
     const y = walkHeightAt(CASTLE.x, CASTLE.z + 90), target = y + (this.open ? -8 : 5.2);
     this.outerDoor.position.y += (target - this.outerDoor.position.y) * Math.min(1, dt * 1.2);
+    // Open the inner portcullis when the escaped player reaches the hall approach.
+    // This removes the easy-to-miss interaction step while preserving the story lock.
+    const gateApproachZ = KEEP.z + KEEP.halfD + 5;
+    if (p.dungeonDone && !p.bossesDown.includes('gate') && !p.opened.includes('throne-gate') &&
+        Math.hypot(p.pos.x - KEEP.x, p.pos.z - gateApproachZ) < 13) {
+      p.opened.push('throne-gate');
+      this.ui.damage(p.pos.clone().add(new THREE.Vector3(0, 2.5, 0)), 'The throne portcullis rises. Ash stirs in the hall.', '#ffe2a5');
+    }
     const inner = p.opened.includes('throne-gate');
     if (inner !== this.innerOpen) {
       this.innerOpen = inner;
