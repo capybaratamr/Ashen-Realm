@@ -5,15 +5,15 @@
 - [x] 4 Dungeon escape + interactive tutorial (dark underground dungeon). Placeholder art only
 - [x] 5 Dungeon lighting, the Stranger, permanent horse, leveling pillars (the Kindling Stone now comes from the Stranger; pillars are the existing beacons plus a ring and a beam). Placeholder models for the man, horse and pillar. Not browser-verified
 - [~] 6 Piece-by-piece armor: per-slot equipment, 13 placeholder sets, class-specific sets, owned-piece menu, armor drops and bare character are implemented. LEFT = per-enemy loot tables, quest/boss/hidden-location armor rewards, balance, Hunyuan3D models in the same slots
-- [ ] 7 World about 5x larger, irregular continent, castle in the far south
-- [~] 8 Full map and region discovery exist. LEFT = true fog-of-war and northward story progression
-- [ ] 9 New castle + town
+- [x] 7 Expanded irregular south-to-north continent, with the keep and market on its southern cape
+- [x] 8 Persistent fog-of-war, discovered landmarks, and northward story objectives
+- [x] 9 Enlarged Hollow Keep, its northern gate, southern-cape market, and town approach
 - [~] 10 Three Ring Stayer weapon variants exist. LEFT = place and balance their stronger variants in harder areas
 - [ ] 11 Pargillion, The Soot + throne-room arena + weapon Death (today: Orsolt in the great hall)
 - [ ] 12 Castle exit gate tied to Pargillion
-- [~] 13 Six themed regions and several enemy groups exist. LEFT = expand the world with meaningful ruins, camps, castles and encounters
-- [~] 14 Boss arena locations exist for the current bosses. LEFT = build and visually review distinct arena environments across the expanded world
-- [ ] 15 Side quests, NPCs, merchants, the King
-- [~] 16 Some low-cost measures exist (shared geometry, distant-enemy sleep, low-end settings). LEFT = profile in a real browser, then add targeted instancing/LOD/culling and verify Windows/Mac performance
+- [x] 13 Nine biomes, rivers, lakes, roads, 22 discoverable sites, enemy camps, elites, caches, and Rootgate's secret cave are in
+- [~] 14 Boss arenas are spread through the continent and protected from pillar sanctuaries. LEFT = build and visually review distinct arena environments
+- [~] 15 Landmark clues, the Mourners' Chapel brazier side objective, and the Northstar gate objective are in. LEFT = add multi-step quests, merchants, and the King
+- [~] 16 Repeated overworld scenery is instanced and distant enemies sleep. LEFT = profile in a real browser and verify Windows/Mac performance
 - Phase 5 code is implemented, but its visual lighting, dialogue, horse and browser input remain unverified in a real browser
 - Still true: Hunyuan3D models are not delivered yet (characters and armor use placeholders); lore.js is placeholder

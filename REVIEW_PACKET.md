@@ -62,3 +62,13 @@ Known remaining issues: the Stranger stands in the OLD Hollow Keep courtyard (th
 - Made the Stranger's horse and leveling reward messages safe to replay: the horse is not relocated if already placed, and the +200 ashmotes are granted only on the first lesson.
 - Updated TODO and README status text to reflect the current feature state. The Round 3/4 notes above remain historical snapshots, not current status.
 - No tests were run during this review. The archive's prior harness results are reported by its author; they were not independently reproduced here. Real-browser appearance, input and performance remain unverified.
+
+## Expanded-world implementation (2026-12-13)
+
+- Replaced the compact regional arena with a long, irregular continent. Hollow Keep and Ironwake Market sit on the south cape; the story objectives and routes lead north.
+- Added nine biome regions, varied ridge and scarp elevations, two rivers, Brine Lake, five packed-earth roads, 18 rest pillars, and 22 landmark sites with enemy groups, elite encounters, caches, clues, and distinct scenery.
+- Added a persistent explored-cell map shared by the minimap and full map. Region names, roads, sites, pillars, and boss markers appear as the player discovers them.
+- Pillar sanctuaries exclude enemy spawns and stop enemy or boss pursuit; boss telegraphs and active projectiles are cleared there. Mourners' Chapel has a one-time brazier objective, and all nine major pillars are required for Northstar Observatory.
+- Rootgate Cave now opens into a separate underground room with its own patrol, elite, torch lighting, return point, and hidden equipment/flask reward.
+- Repeated regional scenery uses InstancedMesh when Three.js supports it, with individual-mesh fallback. The larger terrain still needs a real-browser performance and visual pass.
+- This revision was reviewed by source inspection only. No tests, build checks, or browser checks were run.

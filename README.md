@@ -19,11 +19,15 @@ Online: your GitHub Pages URL. Locally: `python3 -m http.server 8000` in this fo
 | K | skip tutorial | Esc | pause + settings |
 | Enter | continue dialogue / skip boss cinematic | F3 | performance overlay |
 
+Pillars create safe rest areas. The map starts fogged and reveals explored ground as you travel.
+
 ## What is in it
 - **Opening:** pick a class, watch the intro cinematic (a Ring Stayer knocks you out), wake in the Castle Dungeon, find your gear, fight Ring Stayers, loot them, and climb out. The dungeon is lit by real torch lights and a lantern that follows you (only inside the dungeon).
 - **The Stranger** meets you outside, gives you a permanent horse and the Kindling Stone, and explains the leveling pillars. Y calls, mounts and dismounts the horse; G at a pillar rests, levels up and travels.
 - **Gear:** you start unarmed; your class kit is found in the dungeon. Armor is worn per slot (head, chest, hands, legs): 13 sets with simple placeholder models, one distinct set per class, and an unarmored character shows no armor. Weapons, spells and armor pieces are found (chests, bosses, enemy drops).
-- **World:** six themed regions total (Hollow Keep plus five outer lands), 9 enemy types plus Ring Stayers, 9 bosses, weather, day/night, minimap and map, New Game+.
+- **World:** an irregular 940 m north-to-south continent with Hollow Keep and Ironwake Market on the southern cape; nine distinct biomes, mountain scarps, river valleys, the Sable River, Brine Lake, branching roads, and 18 rest pillars. Pillars calm nearby enemies and bosses, and enemy groups are kept well away from their sanctuaries.
+- **Exploration:** the local map and full map uncover terrain as you travel, keep explored ground visible, and mark discovered sites and pillars. Find 22 named landmarks, camps, forts, caves, caches, quest clues, minibosses, and a hidden underground branch beneath Rootgate Cave. Relight the Mourners' Chapel brazier, and gather all nine regional pillars to open the Northstar Observatory. A few buried caches sit behind breakable false walls.
+- **World encounters:** 9 enemy types, 9 bosses, region-specific weather and scenery, day/night, and New Game+.
 - **Systems:** 27 weapons + Bare Fists, 27 spells, flasks (refilled by resting and by respawning), motes, equip load, 5 save slots, synthesized audio, settings with post-processing.
 
 ## Layout
@@ -36,4 +40,4 @@ All lore and NPC dialogue live in `lore.js` (placeholder until the real lore is 
 Procedural models are the fallback; GLB models plug in without code changes once listed in `assets/manifest.json`. Docs: `ASSET_PIPELINE.md` (architecture), `ASSET_SPEC.md` (requirements and prompts), `PILOT_PROMPTS.md` (first batch).
 
 ## Testing
-Open `index.html?selftest` for a scripted in-browser test of the real game (classes, loot, saves, combat, collisions, assets, the opening, dungeon lighting, the Stranger, the horse, pillars, armor, all bosses, a performance probe). It does not write your saves. F3 shows a live performance overlay. Optional: `sh tools/node-harness/run.sh` runs the same logic in Node with a fake Three.js (no rendering; see tools/node-harness/README.md).
+Open `index.html?selftest` for the project's scripted in-browser checks. They have not been run against this expanded-world revision. F3 shows a live performance overlay. Optional: `sh tools/node-harness/run.sh` runs the logic in Node with a fake Three.js (no rendering; see tools/node-harness/README.md).

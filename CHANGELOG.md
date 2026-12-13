@@ -1,4 +1,11 @@
 # Changelog
+## Expanded continent and exploration (2026-12-13)
+- Rebuilt the small radial map as an irregular north-to-south continent with a southern-cape keep, enlarged town approach, varied elevation, cliff scarps, rivers, a lake, and branching packed-earth routes.
+- Added nine region palettes and scenery sets, 18 safe rest pillars, 22 named landmarks, enemy camps and elites, optional objective clues, buried equipment caches, and a Rootgate secret cave with its own enemies and reward.
+- Added saved fog-of-war to the minimap and full map. Ground, route segments, landmarks, pillars and boss marks appear as the player explores and discovers them.
+- Added broad enemy and boss exclusion zones around pillars; entering a sanctuary breaks pursuit and cancels pending boss/projectile attacks. Repeated biome scenery uses instanced meshes when available.
+- This revision was reviewed by source inspection only. No tests or browser checks were run.
+
 ## Technical-director follow-up
 - Removed Orsolt's duplicate Kindling Stone drop so the Stranger owns the leveling unlock, and corrected the pillar-menu hint.
 - Made the Stranger's horse placement and +200 ashmote lesson idempotent when the dialogue is replayed.

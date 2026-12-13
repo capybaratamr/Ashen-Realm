@@ -1,6 +1,6 @@
 // Phase 5 systems: Ashmotes (currency) + one-shot death recovery, beacons (rest / level up / armor / fast travel), equip load tiers.
 import * as THREE from 'three';
-import { REGIONS, regionAt } from './regions.js';
+import { BEACONS, regionAt } from './regions.js';
 import { heightAt } from './world.js';
 import { RELICS } from './items.js';
 import { isTyping } from './util.js';
@@ -25,12 +25,14 @@ export function dropMotes(p) { // die: motes stay at the death spot. Die again b
 export class Progress {
   constructor(p, w, ui, saves) {
     this.p = p; this.w = w; this.ui = ui; this.saves = saves; this.open = false; this.near = null;
-    w.beacons = [['Hollow Beacon', -5, 4], ...REGIONS.slice(1).map(r => [r.name + ' Beacon', r.cx + 6, r.cz + 6])].map(([name, x, z]) => {
+    w.beacons = BEACONS.map(b => {
+      const { name, x, z } = b;
       const y = heightAt(x, z), g = new THREE.Group(), pil = new THREE.Mesh(new THREE.CylinderGeometry(.25, .4, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x555a66 })); pil.position.y = 1.1;
-      const flame = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0x445566 })); flame.position.y = 2.6; const ring = new THREE.Mesh(new THREE.TorusGeometry(1.2, .07, 6, 28), new THREE.MeshBasicMaterial({ color: 0x445566 })); ring.rotation.x = Math.PI / 2; ring.position.y = .15; const beam = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, 14, 8), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .13 })); beam.position.y = 9; beam.visible = false; g.add(pil, flame, ring, beam); // a glowing ring and a light beam make lit pillars easy to spot from afar
-      g.position.set(x, y, z); w.scene.add(g); w.colliders.push({ x, z, r: .5 }); return { name, x, y, z, flame, ring, beam };
+      const flame = new THREE.Mesh(new THREE.SphereGeometry(.35, 10, 8), new THREE.MeshBasicMaterial({ color: 0x445566 })); flame.position.y = 2.6;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(b.major ? 1.35 : 1.05, .07, 6, 28), new THREE.MeshBasicMaterial({ color: 0x445566 })); ring.rotation.x = Math.PI / 2; ring.position.y = .15;
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, b.major ? 16 : 11, 8), new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: .13 })); beam.position.y = b.major ? 10 : 7; beam.visible = false;
+      g.add(pil, flame, ring, beam); g.position.set(x, y, z); w.scene.add(g); w.colliders.push({ x, z, r: .5 }); return { ...b, y, flame, ring, beam };
     });
-    const water = new THREE.Mesh(new THREE.CircleGeometry(60, 40), new THREE.MeshStandardMaterial({ color: 0x3a6a5a, transparent: true, opacity: .6 })); water.rotation.x = -Math.PI / 2; water.position.set(100, -.8, 0); w.scene.add(water); // poisonous marsh water
     const css = 'position:fixed;font-family:Georgia,serif;color:#e8dcc0;z-index:7;';
     this.el = document.createElement('div'); this.el.style.cssText = css + 'inset:6% 12%;background:#0d1018f2;border:1px solid #ffffff33;padding:18px;display:none;overflow:auto';
     this.hint = document.createElement('div'); this.hint.style.cssText = css + 'left:50%;bottom:200px;transform:translateX(-50%);font-size:20px;text-shadow:0 0 6px #000;display:none;pointer-events:none';
@@ -63,7 +65,7 @@ export class Progress {
     const p = this.p, w = this.w; recalc(p);
     for (const b of w.beacons) { const lit = p.litBeacons.includes(b.name); b.flame.material.color.setHex(lit ? 0xffb347 : 0x445566); b.ring.material.color.setHex(lit ? 0xffb347 : 0x445566); b.beam.visible = lit; b.flame.scale.setScalar(lit ? 1 + Math.sin(performance.now() / 120 + b.x) * .15 : .7); }
     if (p.lost && !p.dead && Math.hypot(p.pos.x - p.lost.x, p.pos.z - p.lost.z) < 1.8) { /* not while dead: the body still lies on the spot for 2.5 s */ p.motes += p.lost.amt; this.ui.damage(p.pos.clone().add(new THREE.Vector3(0, 2, 0)), 'Motes recovered +' + p.lost.amt, '#ffd27a'); w.scene.remove(p.lost.mesh); p.lost = null; }
-    if (regionAt(p.pos.x, p.pos.z).id === 'marsh' && p.onGround && p.pos.y < -.8) p.status.add('poison', 15 * dt); // marsh hazard
+    if (regionAt(p.pos.x, p.pos.z).id === 'marsh' && p.onGround && p.pos.y < -2.1) p.status.add('poison', 15 * dt); // brine shallows are poisonous
     let near = null; for (const b of w.beacons) if (Math.hypot(p.pos.x - b.x, p.pos.z - b.z) < 3.5) near = b;
     this.near = near; this.hint.style.display = near && !p.dead && !this.open ? 'block' : 'none'; if (near) this.hint.textContent = 'Press G at the pillar to rest, level up and travel';
   }

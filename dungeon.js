@@ -2,7 +2,7 @@
 // Path: cell -> loose stone (key) -> cell door -> equipment room (class kit) -> guard room -> corridor -> stairs up.
 // Interactions register with Extras (one G handler). Normal physics apply here; only your lantern lights the dark.
 import * as THREE from 'three';
-import { DUNGEON, inDungeon } from './regions.js';
+import { DUNGEON, SECRET_DUNGEON, EXIT, inDungeon, inSecretDungeon } from './regions.js';
 import { Enemy } from './enemies.js';
 import { giveKit } from './classes.js';
 import { heightAt } from './world.js';
@@ -30,7 +30,7 @@ class DungeonLights {
 }
 export class Dungeon {
   constructor(p, w, ui, extras, intro, sound) {
-    Object.assign(this, { p, w, ui, intro, sound, cellOpen: false, was: false, bars: [], doorCols: [] }); const sc = w.scene;
+    Object.assign(this, { p, w, ui, intro, sound, cellOpen: false, was: false, secretWas: false, bars: [], doorCols: [] }); const sc = w.scene; extras.dungeon = this;
     const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, ...o }), glow = (c, o = {}) => new THREE.MeshBasicMaterial({ color: c, ...o });
     const stone = mat(0x6a655e), dark = mat(0x45403a), rust = mat(0x7a5a3a);
     const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(X0 + x, y, Z0 + z); sc.add(o); return o; };
@@ -51,7 +51,25 @@ export class Dungeon {
       add(new THREE.SphereGeometry(.2, 8, 6), glow(0xff9a40), x, 3.2, z); add(new THREE.BoxGeometry(.12, .5, .12), rust, x, 2.9, z); let best = rooms[0], bd = 1e9; for (const r of rooms) { const d = Math.hypot(x - r[0], z - r[1]); if (d < bd) { bd = d; best = r; } }
       const dx = best[0] - x, dz = best[1] - z, l = Math.hypot(dx, dz) || 1; return new THREE.Vector3(X0 + x + dx / l * .7, 3, Z0 + z + dz / l * .7); // the light sits just in front of the wall
     });
+    const sx = SECRET_DUNGEON.x, sz = SECRET_DUNGEON.z, secretMat = mat(0x48433d), secretGlow = glow(0xc3793e);
+    const secretAdd = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(sx + x, y, sz + z); sc.add(o); return o; };
+    secretAdd(new THREE.PlaneGeometry(100, 64), dark, 0, .02, 0).rotation.x = -Math.PI / 2;
+    secretAdd(new THREE.PlaneGeometry(100, 64), dark, 0, 8, 0).rotation.x = Math.PI / 2;
+    const secretWall = (ax, az, bx, bz) => {
+      const len = Math.hypot(bx - ax, bz - az), horiz = Math.abs(bz - az) < 1e-6, wall = new THREE.Mesh(new THREE.BoxGeometry(horiz ? len : 1.4, 8, horiz ? 1.4 : len), secretMat);
+      wall.position.set(sx + (ax + bx) / 2, 4, sz + (az + bz) / 2); sc.add(wall);
+      const n = Math.ceil(len / 3); for (let i = 0; i <= n; i++) { const t = n ? i / n : 0; w.colliders.push({ x: sx + ax + (bx - ax) * t, z: sz + az + (bz - az) * t, r: 1.5 }); }
+    };
+    secretWall(-50, -32, 50, -32); secretWall(-50, 32, 50, 32); secretWall(50, -32, 50, 32); secretWall(-50, -32, -50, -6); secretWall(-50, 6, -50, 32);
+    for (const [x, z] of [[-34, -24], [0, -24], [34, 22]]) {
+      secretAdd(new THREE.BoxGeometry(.14, .5, .14), rust, x, 2.8, z); secretAdd(new THREE.SphereGeometry(.22, 8, 6), secretGlow, x, 3.2, z);
+      this.torchSpots.push(new THREE.Vector3(sx + x, 3, sz + z));
+    }
+    for (const [x, z, s] of [[-15, 14, 1], [-4, 18, 1.4], [8, 15, .9], [25, -18, 1.2]]) secretAdd(new THREE.ConeGeometry(2.2 * s, 4.5 * s, 6), secretMat, x, 2.1 * s, z);
+    secretAdd(new THREE.BoxGeometry(4, 1.2, 3), rust, 0, .6, 0); secretAdd(new THREE.SphereGeometry(.65, 10, 8), secretGlow, 0, 1.45, 0);
     this.lights = new DungeonLights(p, w, this.torchSpots);
+    const leaveSecret = () => extras.things.push({ k: 'act', x: sx - 45, z: sz, r: 3.4, prompt: () => 'Press G to climb out of Rootgate Cave', enabled: () => inSecretDungeon(p.pos.x, p.pos.z), action: () => this.exitSecret() });
+    leaveSecret();
     [[24, -6], [30, 6], [27, 0]].forEach(([x, z]) => add(new THREE.BoxGeometry(.06, 4, .06), rust, x, H - 2, z)); // hanging chains
     add(new THREE.BoxGeometry(3, .4, 1.4), rust, -27, .3, -3.5); add(new THREE.CylinderGeometry(.3, .25, .5, 8), rust, -22, .3, 3); // cell bed + bucket
     add(new THREE.BoxGeometry(.3, .8, .8), mat(0x8a8070, { emissive: 0x2a2418 }), -29.6, 1, 0); // the loose stone (faintly lit so players notice it)
@@ -66,6 +84,7 @@ export class Dungeon {
     T(6, -11, () => 'Press G to take your belongings', () => !p.kitTaken && !p.dungeonDone, () => { giveKit(p); say('You recover your gear'); }, 2.8);
     T(60, 0, () => this.guardsAlive() ? 'Guards still block the stairs' : 'Press G to climb the stairs', () => !p.dungeonDone, () => { if (this.guardsAlive()) say('Defeat the guards first', '#ff9a9a'); else this.exit(); });
     this.guards = [['Ring Stayer (Sword)', 26, -5], ['Ring Stayer (Axe)', 28, 5], ['Ring Stayer (Spear)', 57, 0]].map(([k, x, z]) => { const e = new Enemy(sc, k, X0 + x, Z0 + z); e.dungeon = true; e.mesh.rotation.y = -Math.PI / 2; w.enemies.push(e); return e; });
+    this.caveEnemies = [['Husk Soldier', 14, -7], ['Frost Shade', 24, 6], ['Tide Brute', 32, 1]].map(([k, x, z], i) => { const e = new Enemy(sc, k, sx + x, sz + z, i === 2 ? { elite: true, title: 'Rootbound Brute', scale: 1.3 } : {}); e.secretCave = true; w.enemies.push(e); return e; });
     if (p.opened.includes('cell')) this.openCell(true);
   }
   guardsAlive() { return this.guards.some(e => e.alive); }
@@ -74,6 +93,8 @@ export class Dungeon {
     if (!this.p.opened.includes('cell')) this.p.opened.push('cell'); if (!quiet) this.ui.damage(this.p.pos.clone().add(UPV), 'The cell door creaks open', '#ffe9a0');
   }
   enter() { const p = this.p; p.pos.set(X0 - 25, 0, Z0); p.vel.set(0, 0, 0); p.face = Math.PI / 2; p.state = 'free'; p.spawn.set(X0 - 25, 0, Z0); p.hp = Math.round(p.maxHp * .7); this.was = true; }
-  exit() { const p = this.p; p.dungeonDone = true; p.pos.set(0, heightAt(0, 14), 14); p.vel.set(0, 0, 0); p.spawn.set(0, heightAt(0, 8), 8); this.was = false; this.intro.flash(); }
+  exit() { const p = this.p; p.dungeonDone = true; p.pos.set(EXIT.x, heightAt(EXIT.x, EXIT.z), EXIT.z); p.vel.set(0, 0, 0); p.spawn.set(EXIT.x, heightAt(EXIT.x, EXIT.z), EXIT.z); this.was = false; this.intro.flash(); }
+  enterSecret() { const p = this.p, x = SECRET_DUNGEON.x - 44, z = SECRET_DUNGEON.z; p.pos.set(x, 0, z); p.vel.set(0, 0, 0); p.face = Math.PI / 2; p.state = 'free'; p.spawn.set(x, 0, z); this.secretWas = true; this.intro.flash(); }
+  exitSecret() { const p = this.p, x = -160, z = 84; p.pos.set(x, heightAt(x, z), z); p.vel.set(0, 0, 0); p.spawn.set(x, heightAt(x, z), z); this.secretWas = false; this.intro.flash(); }
   update(dt) { this.lights.update(dt); }
 }

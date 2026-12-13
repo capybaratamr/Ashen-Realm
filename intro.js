@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { buildEnemy } from './models.js';
 import { heightAt } from './world.js';
 import { wIndex } from './loot.js';
+import { START, CASTLE } from './regions.js';
 const MEET = 8.3, RAISE = 9.4, HIT = 10.4, PUSH = 11.3, FADEOUT = 13.2, SWITCH = 14.4, END = 16.4;
 export class Intro {
   constructor(p, w, ui, rig, sound) {
@@ -24,24 +25,24 @@ export class Intro {
   }
   start() {
     const p = this.p; this.active = true; this.t0 = performance.now(); this.last = performance.now(); this.moved = false; this.hit = false; this.ui.menu = true; p.cutscene = true; document.body.classList.add('cinematic'); document.exitPointerLock();
-    this.top.style.display = this.bot.style.display = 'block'; p.state = 'free'; p.fallAng = 0; p.onGround = true; p.pos.set(0, heightAt(0, 80), 80); p.face = Math.PI; p.vel.set(0, 0, 0);
-    this.guard = buildEnemy('Ring Stayer', new THREE.MeshStandardMaterial({ color: 0x2a2a30 }), { weapon: 'sword' }); this.guard.group.visible = false; this.guard.group.position.set(0, heightAt(0, 46), 46); this.w.scene.add(this.guard.group);
+    this.top.style.display = this.bot.style.display = 'block'; p.state = 'free'; p.fallAng = 0; p.onGround = true; p.pos.set(START.x, heightAt(START.x, START.z), START.z); p.face = Math.PI; p.vel.set(0, 0, 0);
+    this.guard = buildEnemy('Ring Stayer', new THREE.MeshStandardMaterial({ color: 0x2a2a30 }), { weapon: 'sword' }); this.guard.group.visible = false; this.guard.group.position.set(CASTLE.x, heightAt(CASTLE.x, CASTLE.z + 105), CASTLE.z + 105); this.w.scene.add(this.guard.group);
     if (this.sound) { this.sound.sfx('sting'); this.sound.ambient('hollow'); }
   }
   tick() {
     const t = this.t, p = this.p, g = this.guard, now = performance.now(), dt = Math.min(.05, (now - this.last) / 1000); this.last = now;
-    const tw = Math.min(t, MEET), pz = 80 - 2.6 * tw, gz = 46 + 2.2 * Math.max(0, tw - 4);
+    const tw = Math.min(t, MEET), pz = START.z - 2.6 * tw, gz = CASTLE.z + 105 + 2.2 * Math.max(0, tw - 4);
     if (t < SWITCH) {
-      const walking = t < MEET; p.pos.set(0, heightAt(0, pz), pz); p.vel.set(0, 0, walking ? -2.6 : 0); p.face = Math.PI; p.onGround = true;
+      const walking = t < MEET; p.pos.set(START.x, heightAt(START.x, pz), pz); p.vel.set(0, 0, walking ? -2.6 : 0); p.face = Math.PI; p.onGround = true;
       if (walking) { p.walk(dt); if ((this.stepT -= dt) <= 0) { this.stepT = .5; if (this.sound) this.sound.sfx('step'); } }
       if (g) {
-        g.group.position.set(0, heightAt(0, gz), gz); g.group.visible = t >= 3.5; this.gph += dt * (t >= 4 && t < MEET ? 8 : 0); g.legs[0].rotation.x = Math.sin(this.gph) * .6; g.legs[1].rotation.x = -Math.sin(this.gph) * .6;
+        g.group.position.set(CASTLE.x, heightAt(CASTLE.x, gz), gz); g.group.visible = t >= 3.5; this.gph += dt * (t >= 4 && t < MEET ? 8 : 0); g.legs[0].rotation.x = Math.sin(this.gph) * .6; g.legs[1].rotation.x = -Math.sin(this.gph) * .6;
         g.arm.rotation.x = t >= HIT ? .6 : t >= RAISE ? -2.2 : -.3; // wind-up, then the blow
       }
       if (!this.hit && t >= HIT) { this.hit = true; const c = this.w.ctx; if (this.sound) { this.sound.sfx('hit'); this.sound.sfx('boom'); } c.fx.shake = .7; c.particles.burst(new THREE.Vector3(0, p.pos.y + 1.5, p.pos.z), 0xffffff, 24, 5); }
       p.fallAng = t >= HIT ? Math.min(1.45, (t - HIT) * 3) : 0;
       let pos, look;
-      if (t < 4.2) { pos = new THREE.Vector3(-24 + 2.5 * t, 9, 92); look = new THREE.Vector3(0, 8, 56); } // wide establishing shot
+      if (t < 4.2) { pos = new THREE.Vector3(START.x - 24 + 2.5 * t, 9, START.z + 12); look = new THREE.Vector3(START.x, 8, START.z - 36); } // wide establishing shot
       else if (t < MEET) { pos = new THREE.Vector3(1.8, p.pos.y + 2.6, p.pos.z + 6); look = new THREE.Vector3(0, p.pos.y + 1.5, p.pos.z - 8); } // tracking behind the player
       else if (t < PUSH) { pos = new THREE.Vector3(-1.6, p.pos.y + 1.2, p.pos.z + 2.4); look = new THREE.Vector3(0, p.pos.y + 1.6, gz); } // face-off
       else { const k = Math.min(1, (t - PUSH) / 1.9); pos = new THREE.Vector3(-1 + .7 * k, p.pos.y + 2 - 1.2 * k, p.pos.z + 3 - 1.8 * k); look = new THREE.Vector3(0, p.pos.y + .3, p.pos.z); } // slow push-in on the fallen player

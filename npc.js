@@ -5,7 +5,8 @@ import { buildMan } from './models.js';
 import { heightAt } from './world.js';
 import { ModelSlot } from './charmodel.js';
 import { MAN_NAME, MAN_LINES } from './lore.js';
-const MX = 7, MZ = 17, ACTS = { 'horse:0': 'horse', 'pillar:1': 'level' }; // which line triggers the gift of the horse / the Kindling Stone + ashmotes
+import { EXIT } from './regions.js';
+const MX = EXIT.x + 7, MZ = EXIT.z + 7, ACTS = { 'horse:0': 'horse', 'pillar:1': 'level' }; // which line triggers the gifts
 export class Man {
   constructor(p, w, ui, extras, dialogue, sound) {
     Object.assign(this, { p, w, ui, extras, dialogue, sound }); const m = buildMan(); this.mesh = m.group; this.mesh.position.set(MX, heightAt(MX, MZ), MZ); this.mesh.visible = false; w.scene.add(this.mesh); this.pos = this.mesh.position; w.colliders.push({ x: MX, z: MZ, r: .7 });

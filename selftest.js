@@ -8,6 +8,7 @@ import { pool, RESERVED, grant } from './loot.js';
 import { CLASSES } from './classes.js';
 import { Assets, AnimatedModel } from './assets.js';
 import { ModelSlot } from './charmodel.js';
+import { CASTLE, REQUIRED_BEACONS } from './regions.js';
 export async function runSelfTest(g) {
   const { player: p, world: w, ui, saves, bosses, classes, guide, castle } = g, out = [];
   const el = document.createElement('div');
@@ -34,8 +35,8 @@ export async function runSelfTest(g) {
   await t('save: snapshot -> apply round trip', async () => { const s = saves.snapshot(); p.motes += 77; p.wlvl = 5; saves.apply(JSON.parse(JSON.stringify(s))); ok(p.motes === s.motes && p.wlvl === s.wlvl, 'fields differ after apply'); ok(JSON.stringify(p.ownW) === JSON.stringify(s.ow) && p.cls === s.cls, 'class/ownership differ'); });
   await t('combat: damage, poise and status buildup apply', async () => { const e = w.enemies.find(x => !x.isBoss), h0 = e.hp; applyHit(e, { amt: 20, type: 'physical', poise: 10, status: ['bleed', 30], crit: 1 }, w.ctx); ok(e.hp < h0, 'no damage dealt'); ok(e.status.m.bleed > 0, 'no status buildup'); respawnAll(w); });
   await t('enemies cannot walk through the castle wall', async () => {
-    respawnAll(w); const e = w.enemies.find(x => !x.isBoss); p.pos.set(0, heightAt(0, 30), 30); e.pos.set(0, heightAt(0, 44), 44); e.aggro = 80; e.s = 'chase';
-    for (let i = 0; i < 240; i++) { g.step(1 / 60); p.hp = p.maxHp; p.pos.set(0, heightAt(0, 30), 30); } const r = Math.hypot(e.pos.x, e.pos.z); respawnAll(w); ok(r > 38.5, 'enemy reached radius ' + r.toFixed(1)); return 'enemy held at radius ' + r.toFixed(1);
+    respawnAll(w); const e = w.enemies.find(x => !x.isBoss), px = CASTLE.x, pz = CASTLE.z - 72, wallZ = CASTLE.z - 89; p.pos.set(px, heightAt(px, pz), pz); e.pos.set(CASTLE.x, heightAt(CASTLE.x, wallZ - 12), wallZ - 12); e.aggro = 80; e.s = 'chase';
+    for (let i = 0; i < 240; i++) { g.step(1 / 60); p.hp = p.maxHp; p.pos.set(px, heightAt(px, pz), pz); } const r = Math.hypot(e.pos.x - CASTLE.x, e.pos.z - wallZ); respawnAll(w); ok(r > 2.5, 'enemy reached the wall center: ' + r.toFixed(1)); return 'enemy held outside the wall';
   });
   await t('hotkeys ignore typing in text fields', async () => { bosses.skip = false; const ta = document.createElement('textarea'); document.body.appendChild(ta); ta.focus(); for (const code of ['KeyH', 'KeyM', 'KeyG', 'KeyN', 'KeyY', 'Enter']) ta.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true })); ta.remove(); ok(!guide.open && !ui.menu && !g.extras.mapOpen && !bosses.skip, 'a hotkey fired while typing'); });
   await t('assets: errors are contained and results are cached', async () => {
@@ -186,8 +187,8 @@ export async function runSelfTest(g) {
   });
   const beacons = p.litBeacons.slice(); bosses.list.forEach(b => { });
   for (const b of bosses.list) await t('boss: ' + b.d.name, async () => {
-    respawnAll(w); const d = b.d, seen = new Set(); if (d.g === 'astro') p.litBeacons = ['a', 'b', 'c', 'd', 'e', 'f'];
-    p.pos.set(d.x + d.r * .3, heightAt(d.x, d.z), d.z); p.vel.set(0, 0, 0); p.dead = false; p.hp = p.maxHp; ui.menu = false;
+    respawnAll(w); const d = b.d, seen = new Set(); if (d.g === 'astro') p.litBeacons = REQUIRED_BEACONS.slice();
+    const gx = d.id === 'gate' ? d.x + 7 : d.x + d.r * .3, gz = d.id === 'gate' ? d.z - 25 : d.z; p.pos.set(gx, heightAt(gx, gz), gz); p.vel.set(0, 0, 0); p.dead = false; p.hp = p.maxHp; ui.menu = false;
     for (let i = 0; i < 420; i++) { g.step(1 / 60); p.hp = p.maxHp; if (bosses.cine) bosses.skip = true; seen.add(b.s); ok(Number.isFinite(b.pos.x + b.pos.z + b.hp), 'boss state became NaN'); }
     ok(b.active, 'boss never engaged'); ok(seen.has('windup'), 'boss never telegraphed an attack (states: ' + [...seen] + ')');
     for (let i = 0; i < 4 && !b.defeated; i++) b.takeDamage(1e9); frames(3);

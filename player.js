@@ -8,6 +8,7 @@ import { SLOTS, equipSet, armorIndexOf, buildPiece, ARMOR } from './armor.js';
 import { ModelSlot } from './charmodel.js';
 import { respawnAll, dropMotes, restoreAll } from './progress.js';
 import { WEAPONS, INFUSIONS, SKILLS, STAT0, weaponDamage } from './items.js';
+import { START } from './regions.js';
 const K = {}, pressed = {};
 addEventListener('keydown', e => { if (!e.repeat) pressed[e.code] = true; K[e.code] = true; });
 addEventListener('keyup', e => K[e.code] = false);
@@ -55,9 +56,9 @@ const MV = {
 };
 export class Player {
   constructor(scene) {
-    this.pos = new THREE.Vector3(0, 0, 8); this.vel = new THREE.Vector3(); this.face = Math.PI; this.name = 'You'; this.isEnemy = false;
+    this.pos = new THREE.Vector3(START.x, 0, START.z); this.vel = new THREE.Vector3(); this.face = Math.PI; this.name = 'You'; this.isEnemy = false;
     this.hp = this.maxHp = 100; this.stam = this.maxStam = 100; this.regen = 0; this.poise = this.maxPoise = 35; this.poiseT = 0; this.res = {}; this.slow = 1;
-    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.equip = { head: null, chest: null, hands: null, legs: null }; this.ownA = []; this.spawn = new THREE.Vector3(0, 0, 8); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.horse = false; this.manMet = false; this.levelTaught = false; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
+    this.status = new Status(this); this.stats = { ...STAT0 }; this.wi = 0; this.wlvl = 0; this.inf = 0; this.fp = this.maxFp = 50; this.buff = 0; this.ward = 0; this.nearSmith = false; this.slots = [null, null, null, null, null, null]; this.slot = 0; this.absorb = 0; this.absorbT = 0; this.dr = 0; this.drT = 0; this.regenT = 0; this.regenAmt = 0; this.poiseBuffT = 0; this.sp = null; this.cp = 0; this.chg = 0; this.level = 1; this.motes = 0; this.flask = [3, 2]; this.flaskMax = [3, 2]; this.equip = { head: null, chest: null, hands: null, legs: null }; this.ownA = []; this.spawn = new THREE.Vector3(START.x, 0, START.z); this.lost = null; this.litBeacons = []; this.discovered = ['hollow']; this.exploredCells = []; this.discoveredLandmarks = []; this.tut = 0; this.drinkK = 0; this.armorDef = 0; this.dmgMul = 1; this.spd = 1; this.rollMul = 1; this.regenMul = 1; this.noRoll = false; this.world = null; this.ph = 0; this.relics = []; this.bossesDown = []; this.ownW = []; this.ownS = []; this.cls = null; this.keyItems = []; this.ng = 0; this.opened = []; this.introDone = false; this.dungeonDone = false; this.kitTaken = false; this.kit = null; this.horse = false; this.manMet = false; this.levelTaught = false; this.looted = 0; this.cutscene = false; this.fallAng = 0; this.chargeKey = null; this.mounted = false; this.gmul = 1; this.relicDmg = 1; this.relicPoise = 0;
     this.state = 'free'; this.t = 0; this.combo = 0; this.mv = null; this.hitDone = false; this.queued = false; this.gcd = 0; this.charge = 0;
     this.iframes = false; this.onGround = true; this.plunge = false; this.dir = new THREE.Vector3(); this.dead = false;
     const m = buildKnight(); this.mesh = m.group; this.body = m.body; this.arm = m.arm; this.blade = m.blade; this.shield = m.shield; this.legs = m.legs; this.cape = m.cape; this.torsoMat = m.torsoMat; scene.add(this.mesh); this.armorSlots = m.slots; this.capeMat = m.capeMat; this.armorSig = null; this.glb = new ModelSlot(this, 'player', [this.body, ...this.legs]); // NOTE: this.slot is the SPELL slot index
@@ -201,7 +202,7 @@ export class Player {
     if ((pressed.Digit1 || pressed.Digit2) && this.state === 'free') { const o = this.ownW, i = o.indexOf(this.wi); if (o.length) this.wi = o[i < 0 ? 0 : (i + (pressed.Digit2 ? 1 : o.length - 1)) % o.length]; /* only weapons you own */ this.blade.scale.z = this.def.rng; this.blade.visible = this.def.cat !== 'shield'; } // prev/next weapon
     this.status.update(dt); this.gcd -= dt; this.t += dt; this.iframes = false; this.aim = cam.target;
     this.fp = Math.min(this.maxFp, this.fp + .6 * dt); this.buff -= dt; if ((this.ward -= dt) > 0) this.iframes = true; // slow FP regen until flasks exist (Phase 5)
-    this.nearSmith = Math.hypot(this.pos.x - 3, this.pos.z - 5) < 4; // smith anvil: X infuse, U upgrade (free for now)
+    this.nearSmith = Math.hypot(this.pos.x - 30, this.pos.z + 270) < 4; // smith anvil: X infuse, U upgrade
     if (this.nearSmith) { if (pressed.KeyX && this.motes >= 100) { this.motes -= 100; this.inf = (this.inf + 1) % INFUSIONS.length; } // smith: infusing costs 100 motes
       if (pressed.KeyU && this.wlvl < 10 && this.motes >= 150 * (this.wlvl + 1)) { this.motes -= 150 * (this.wlvl + 1); this.wlvl++; } } // upgrading costs 150 x next level (this closes the nearSmith block) }
     if (pressed.KeyZ) this.slot = (this.slot + 1) % this.slots.length;

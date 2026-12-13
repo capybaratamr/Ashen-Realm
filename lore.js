@@ -2,7 +2,7 @@
 // Everything below is PLACEHOLDER lore until the real lore is written. See LORE_FOR_FRIEND.md for the rules.
 
 // Opening screen (also the H help screen).
-export const INTRO = 'The great Lantern that hung above the world went dark the night the astronomer Vael Orrun tried to rewrite gravity. Ash has fallen ever since. You wake inside the sealed walls of Hollow Keep, an Emberless with no name and no past. The only way out is through the Warden who holds the gate. Beyond lie five dying lands, each guarded, each with a beacon that might yet be relit.';
+export const INTRO = 'The great Lantern that hung above the world went dark the night the astronomer Vael Orrun tried to rewrite gravity. Ash has fallen ever since. You wake inside the sealed walls of Hollow Keep on the southern cape, an Emberless with no name and no past. The only way out is through the Warden who holds the northern gate. Beyond stretch riverlands, drowned marshes, old forests and broken mountain kingdoms. Follow the roads north; the beacons have not all gone dark.';
 
 // Shown after the final boss falls (plain text; blank lines are not needed, each string is one paragraph).
 export const ENDING = ['Vael Orrun falls, and for the first time in an age the sky holds still. Ash settles. Somewhere above the dark, a single light returns.', 'The Emberless walks home through the quiet lands.'];
@@ -10,11 +10,14 @@ export const ENDING = ['Vael Orrun falls, and for the first time in an age the s
 // Banner when you enter a land (1 to 2 sentences).
 export const REGION_LORE = {
   hollow: 'The keep that holds the last beacon. Its gate has not opened in an age.',
+  ash: 'A grey plain crossed by old roads and the Sable River. The bridges remember who fled.',
   marsh: 'Brine seeps from the old tideworks. The low water is poisoned.',
   clock: 'Brass districts that ticked until time itself stalled.',
   glass: 'Sand fused to glass beneath a sun that never set.',
   monastery: 'Bell-ringers prayed here until the cold answered.',
-  forest: 'Each lantern holds a name. Do not blow one out.'
+  forest: 'Each lantern holds a name. Do not blow one out.',
+  highlands: 'Broken ridges divide the kingdom. Every pass has a cairn, and every cairn has fallen.',
+  cinder: 'The old forges left heat beneath the black stone. Something still answers from below.'
 };
 
 // Boss cutscene title card and health bar: name + one short line.

@@ -6,6 +6,7 @@ import { buildEnemy } from './models.js';
 import { ModelSlot } from './charmodel.js';
 import { pushOut } from './util.js';
 import { rollDrop } from './loot.js';
+import { isSafeZone } from './regions.js';
 const V = new THREE.Vector3(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const KINDS = {
   'Husk Soldier': { col: 0x8a5a3c, hp: 90, type: 'physical', amt: 14, poise: 40, status: ['bleed', 40], res: {} },
@@ -23,11 +24,12 @@ const KINDS = {
   'Ring Stayer (Spear)': { look: 'Ring Stayer', weapon: 'spear', stay: 1, leash: 18, aggro: 12, lootable: 1, col: 0x2a3036, hp: 75, type: 'physical', amt: 12, poise: 35, status: null, res: {}, wind: .8, reach: 4.6, stop: 3.6, rec: .9, cdt: 1.4, lunge: 3.2 }
 };
 export class Enemy {
-  constructor(scene, name, x, z) {
-    const k = this.k = KINDS[name]; this.name = name; this.isEnemy = true; this.res = k.res;
+  constructor(scene, name, x, z, options = {}) {
+    const base = KINDS[name], k = this.k = options.elite ? { ...base, hp: Math.round(base.hp * 2.5), amt: Math.round(base.amt * 1.35), poise: Math.round(base.poise * 1.5), spd: (base.spd || 3.2) * 1.12 } : base;
+    this.name = options.title || name; this.isEnemy = true; this.isMiniBoss = !!options.elite; this.res = k.res;
     this.maxHp = this.hp = k.hp; this.maxPoise = this.poise = k.poise; this.poiseT = 0; this.slow = 1; this.status = new Status(this);
     this.home = new THREE.Vector3(x, heightAt(x, z), z); this.s = 'idle'; this.t = 0; this.cd = 1; this.flash = 0; this.dead = 0; this.speed = k.spd || 3.2; this.aggro = k.aggro || 16;
-    this.mat = new THREE.MeshStandardMaterial({ color: k.col }); const m = buildEnemy(k.look || name, this.mat, { weapon: k.weapon }); this.mesh = m.group; this.arm = m.arm; this.legs = m.legs; this.ph = 0; this.noAggro = 0; this.corpse = false; this.looted = false; this.slot = new ModelSlot(this, 'enemy:' + name, [m.body, ...m.legs]); this.mesh.position.copy(this.home); scene.add(this.mesh); this.pos = this.mesh.position;
+    this.mat = new THREE.MeshStandardMaterial({ color: k.col }); const m = buildEnemy(k.look || name, this.mat, { weapon: k.weapon }); this.mesh = m.group; if (options.scale) this.mesh.scale.setScalar(options.scale); this.arm = m.arm; this.legs = m.legs; this.ph = 0; this.noAggro = 0; this.corpse = false; this.looted = false; this.slot = new ModelSlot(this, 'enemy:' + name, [m.body, ...m.legs]); this.mesh.position.copy(this.home); scene.add(this.mesh); this.pos = this.mesh.position;
   }
   get alive() { return this.hp > 0; }
   set(s) { this.s = s; this.t = 0; }
@@ -53,9 +55,20 @@ export class Enemy {
     this.status.update(dt); dt *= this.slow; // frost slows the whole AI
     if ((this.poiseT -= dt) <= 0) this.poise = Math.min(this.maxPoise, this.poise + 12 * dt);
     this.cd -= dt; this.t += dt;
-    const d = V.subVectors(p.pos, this.pos); d.y = 0; const dist = d.length(); if (this.aggro > (this.k.aggro || 16) && dist > 60) this.aggro = this.k.aggro || 16; // pack-alert aggro expires once the player is far away
+    const d = V.subVectors(p.pos, this.pos); d.y = 0; const dist = d.length();
+    const sanctuary = (w.inSafeZone && w.inSafeZone(p.pos.x, p.pos.z)) || isSafeZone(p.pos.x, p.pos.z);
+    if (sanctuary) {
+      this.aggro = this.k.aggro || 16; this.noAggro = Math.max(this.noAggro, .25);
+      if (['chase', 'windup', 'strike', 'recover', 'stagger', 'parried'].includes(this.s)) this.set('return');
+    } else if (this.aggro > (this.k.aggro || 16) && dist > 60) this.aggro = this.k.aggro || 16; // pack-alert aggro expires once the player is far away
     const face = () => { this.mesh.rotation.y += wrap(Math.atan2(d.x, d.z) - this.mesh.rotation.y) * Math.min(1, dt * 8); };
     switch (this.s) {
+      case 'return': {
+        const back = V.subVectors(this.home, this.pos).setY(0), homeDist = back.length();
+        if (homeDist < 1.2) this.set('idle');
+        else { back.normalize(); this.mesh.rotation.y = Math.atan2(back.x, back.z); this.pos.addScaledVector(back, this.speed * dt); }
+        break;
+      }
       case 'idle': case 'chase':
         if (p.dead || dist > this.aggro || (this.noAggro > 0 && (this.noAggro -= dt) > 0)) { // idle: patrol around home (stationary enemies hold their post)
           this.s = 'idle'; if (this.k.stay) { V.subVectors(this.home, this.pos).setY(0); if (V.length() > 1) { this.mesh.rotation.y = Math.atan2(V.x, V.z); this.pos.addScaledVector(V.normalize(), this.speed * .8 * dt); } break; }
@@ -63,7 +76,7 @@ export class Enemy {
           V.subVectors(this.pt, this.pos).setY(0); if (V.length() > 1) { this.mesh.rotation.y = Math.atan2(V.x, V.z); this.pos.addScaledVector(V.normalize(), 1.2 * dt); } break;
         }
         if (this.k.flee && this.hp < this.maxHp * .25) { d.negate().normalize(); this.mesh.rotation.y = Math.atan2(d.x, d.z); this.pos.addScaledVector(d, this.speed * 1.1 * dt); break; } // wounded enemies flee
-        if (this.s === 'idle') for (const o of w.enemies) if (o !== this && o.alive && o.s === 'idle' && o.pos.distanceTo(this.pos) < (this.k.stay ? 9 : 14)) o.aggro = o.k.stay ? 14 : 40; // pack alert: neighbours join in
+        if (!sanctuary && this.s === 'idle') for (const o of w.enemies) if (o !== this && o.alive && o.s === 'idle' && o.pos.distanceTo(this.pos) < (this.k.stay ? 9 : 14)) o.aggro = o.k.stay ? 14 : 28; // pack alert: neighbours join in, but can't pull a camp across a pillar's safe perimeter
         if (this.k.leash && Math.hypot(this.pos.x - this.home.x, this.pos.z - this.home.z) > this.k.leash) { this.noAggro = 4; this.s = 'idle'; break; } // too far from its post: go back
         this.s = 'chase'; face();
         if (dist > (this.k.stop || 2.3)) { d.normalize(); this.pos.addScaledVector(d, this.speed * dt); } else if (this.cd <= 0) this.set('windup');

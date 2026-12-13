@@ -2,7 +2,7 @@
 // anti-cheese rules, relic loot, and New Game+. Bosses live in world.enemies so lock-on, parry, riposte and projectiles just work.
 import * as THREE from 'three';
 import { heightAt } from './world.js';
-import { ARENAS } from './regions.js';
+import { ARENAS, REQUIRED_BEACONS, isSafeZone } from './regions.js';
 import { grant } from './loot.js';
 import { ENDING } from './lore.js';
 import { RELICS } from './items.js';
@@ -108,9 +108,14 @@ class Boss {
     const fh = this.flash > 0 ? 0xffffff : this.s === 'windup' ? 0x771100 : 0; if (this.flash > 0) this.flash -= dt; this.mat.emissive.setHex(fh); this.slot.flash(fh);
     this.slot.poll(this.ctx.assets); if (this.slot.active) { this.slot.update(dt); if (!this.active && !this.defeated) this.slot.play('idle'); }
     if (this.defeated) return;
+    if (isSafeZone(p.pos.x, p.pos.z)) { // pillars break pursuit and clear any pending boss attack before the player rests
+      this.wantIntro = false;
+      if (this.active) { this.cleanup(); this.pos.copy(this.home); this.set('idle'); }
+      return;
+    }
     const ax = p.pos.x - this.d.x, az = p.pos.z - this.d.z, ar = Math.hypot(ax, az) || 1;
     if (!this.active) {
-      if (this.d.g === 'astro' && p.litBeacons.length < 6) { if (ar < this.d.r + 1) { p.pos.x = this.d.x + ax / ar * (this.d.r + 2); p.pos.z = this.d.z + az / ar * (this.d.r + 2); this.mgr.say('The observatory gate is sealed. Light all six beacons.'); } return; }
+      if (this.d.g === 'astro' && !REQUIRED_BEACONS.every(name => p.litBeacons.includes(name))) { if (ar < this.d.r + 1) { p.pos.x = this.d.x + ax / ar * (this.d.r + 2); p.pos.z = this.d.z + az / ar * (this.d.r + 2); this.mgr.say('The observatory gate is sealed. Light all nine regional pillars.'); } return; }
       if (ar < this.d.r * .7 && !p.dead) this.wantIntro = true; return;
     }
     if (p.dead) { this.reset(); return; }
@@ -181,6 +186,7 @@ export class Bosses {
     const w = this.w, p = this.p; this.torch.position.set(p.pos.x, p.pos.y + 2.5, p.pos.z); this.torch.visible = !!w.darkness; this.torch.intensity = w.darkness ? 60 : 0; // Three 0.160 point lights are in candela: 2.2 lit nothing
     if (this.cine) this.tickCine(); else { const b = this.list.find(b => b.wantIntro); if (b) { b.wantIntro = false; this.startCine(b); } }
     const act = this.list.find(b => b.active); w.bossActive = !!act; this.bar.style.display = act ? 'block' : 'none'; if (act) { this.bn.textContent = act.name; this.bf.style.width = Math.max(0, act.hp / act.maxHp * 100) + '%'; }
-    for (const q of this.pool) { if (q.life <= 0) continue; q.life -= dt; q.m.position.addScaledVector(q.vel, dt); if (Math.hypot(p.pos.x - q.m.position.x, p.pos.z - q.m.position.z) < 1 && Math.abs(p.pos.y + 1 - q.m.position.y) < 1.6) { p.receive(q.src, q.hit, w.ctx); q.life = 0; } if (q.life <= 0) q.m.visible = false; }
+    const safe = isSafeZone(p.pos.x, p.pos.z);
+    for (const q of this.pool) { if (q.life <= 0) continue; if (safe) q.life = 0; else { q.life -= dt; q.m.position.addScaledVector(q.vel, dt); if (Math.hypot(p.pos.x - q.m.position.x, p.pos.z - q.m.position.z) < 1 && Math.abs(p.pos.y + 1 - q.m.position.y) < 1.6) { p.receive(q.src, q.hit, w.ctx); q.life = 0; } } if (q.life <= 0) q.m.visible = false; }
   }
 }
