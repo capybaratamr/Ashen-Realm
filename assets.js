@@ -3,7 +3,7 @@
 // error containment (never throws to callers), shared geometry with per-entity instances, and AnimatedModel for clip playback.
 // See ASSET_PIPELINE.md. STATUS: no generated model exists yet, so only the test fixture has exercised this code.
 import * as THREE from 'three';
-export const BUDGETS = { player: 12000, enemy: 8000, boss: 25000, weapon: 2000, prop: 3000 }; // max triangles per key prefix
+export const BUDGETS = { player: 12000, enemy: 8000, boss: 25000, weapon: 2000, prop: 3000, world: 180000 }; // max triangles per key prefix
 export const CLIP_ALIASES = { // logical clip name -> accepted GLB clip names (case-insensitive); a manifest entry can add its own via "clips"
   idle: ['idle'], walk: ['walk'], run: ['run'], roll: ['roll'], backstep: ['backstep'], jump: ['jump'], fall: ['fall'], land: ['land'],
   attack1: ['attack1'], attack2: ['attack2'], attack3: ['attack3'], heavy: ['heavyattack', 'heavy'], charge: ['chargeloop', 'charge'], guard: ['guard'],
@@ -76,7 +76,7 @@ export class Assets {
     const cat = key.split(':')[0], budget = BUDGETS[cat];
     if (budget && tris > budget) this.warn(`${key}: ${Math.round(tris)} triangles exceeds the ${budget} budget`);
     if (maxTex > 1024) this.warn(`${key}: ${maxTex}px texture exceeds 1024`);
-    if (mats.size > 3 && cat !== 'prop') this.warn(`${key}: ${mats.size} materials (max 3)`);
+    if (mats.size > 3 && !['prop', 'world'].includes(cat)) this.warn(`${key}: ${mats.size} materials (max 3)`);
   }
   warn(m) { this.warnings.push(m); console.warn('[assets]', m); }
   has(key) { return this.models.has(key); }

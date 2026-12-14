@@ -12,8 +12,10 @@ const H = 13, THICK = 4.5;
 export class Castle {
   constructor(p, w, ui, extras) {
     this.p = p; this.w = w; this.ui = ui; this.t = 0; const sc = w.scene;
+    this.fallbackGroup = new THREE.Group(); this.fallbackGroup.name = 'Procedural Hollow Keep fallback'; sc.add(this.fallbackGroup); this.modelMounted = false;
     const stone = new THREE.MeshStandardMaterial({ color: 0x66666a, roughness: .92 }), cut = new THREE.MeshStandardMaterial({ color: 0x48484e, roughness: .9 }), dark = new THREE.MeshStandardMaterial({ color: 0x302d31, roughness: .96 }), wood = new THREE.MeshStandardMaterial({ color: 0x49382f, roughness: .92 }), roof = new THREE.MeshStandardMaterial({ color: 0x343137, roughness: .93 }), trim = new THREE.MeshStandardMaterial({ color: 0x88734f, roughness: .72, metalness: .25 }), glow = new THREE.MeshBasicMaterial({ color: 0xffb75b });
-    const add = (geo, mat, x, y, z, rot = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = rot; sc.add(m); return m; };
+    const add = (geo, mat, x, y, z, rot = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = rot; this.fallbackGroup.add(m); return m; };
+    const liveBox = (x, y, z, sx, sy, sz, mat, rot = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat); m.position.set(x, y, z); m.rotation.y = rot; sc.add(m); return m; };
     const box = (x, y, z, sx, sy, sz, mat, rot = 0) => { const m = add(new THREE.BoxGeometry(sx, sy, sz), mat, x, y, z, rot); return m; };
     const lineColliders = (x1, z1, x2, z2, spacing, radius, arr = w.colliders) => { const n = Math.max(1, Math.ceil(Math.hypot(x2 - x1, z2 - z1) / spacing)); for (let i = 0; i <= n; i++) { const t = i / n; arr.push({ x: x1 + (x2 - x1) * t, z: z1 + (z2 - z1) * t, r: radius }); } };
     const point = q => [CASTLE.x + q[0], CASTLE.z + q[1]];
@@ -37,7 +39,7 @@ export class Castle {
     [[-82, -62], [-82, 48], [88, 43], [72, -66], [-46, -88], [34, -90]].forEach(q => { const [x, z] = point(q); tower(x, z); });
     const gy = walkHeightAt(CASTLE.x, CASTLE.z + 90), gateZ = CASTLE.z + 90, gateY = gy + 5.2;
     tower(CASTLE.x - 26, gateZ - 3, true); tower(CASTLE.x + 26, gateZ - 3, true);
-    this.outerDoor = box(CASTLE.x, gateY, gateZ, 43, 10.4, 3.4, dark);
+    this.outerDoor = liveBox(CASTLE.x, gateY, gateZ, 43, 10.4, 3.4, dark);
     for (let x = -23; x <= 23; x += 1.5) this.outerCols = (this.outerCols || []).concat({ x: CASTLE.x + x, z: gateZ, r: 1.05 });
     this.outerCols.forEach(c => w.colliders.push(c));
     for (const side of [-1, 1]) {
@@ -109,12 +111,12 @@ export class Castle {
     // A broad lintel and iron bars frame the portcullis over the opened arena approach.
     box(kx, ky + 20.4, kz + d, 23, 2.8, 7, cut);
     this.throneBars = [];
-    for (let x = -5.5; x <= 5.5; x += 2.2) this.throneBars.push(box(kx + x, ky + 5.1, kz + d - 1.9, .28, 10.2, .32, trim));
+    for (let x = -5.5; x <= 5.5; x += 2.2) this.throneBars.push(liveBox(kx + x, ky + 5.1, kz + d - 1.9, .28, 10.2, .32, trim));
     for (const x of [-20, 20]) for (const z of [-18, 18]) { const light = new THREE.PointLight(0xffb15b, 34, 34, 2); light.position.set(kx + x, ky + 10, kz + z); sc.add(light); }
     this.throneCols = [];
     for (let x = -6.3; x <= 6.3; x += 1.4) this.throneCols.push({ x: kx + x, z: kz + d, r: .95 });
     this.throneCols.forEach(c => w.colliders.push(c));
-    this.throneDoor = box(kx, ky + 5.1, kz + d, 14, 10.2, 3.5, dark);
+    this.throneDoor = liveBox(kx, ky + 5.1, kz + d, 14, 10.2, 3.5, dark);
     const arenaFloor = add(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x393940, roughness: .96 }), kx, ky + .1, kz); arenaFloor.rotation.x = -Math.PI / 2;
     add(new THREE.CircleGeometry(25, 48), new THREE.MeshStandardMaterial({ color: 0x4a4137, roughness: .97 }), kx, ky + .13, kz).rotation.x = -Math.PI / 2;
     for (const [x, z] of [[-25, -25], [25, -25], [-25, 25], [25, 25]]) {
@@ -147,6 +149,15 @@ export class Castle {
 
   update(dt) {
     const p = this.p, w = this.w, shouldOpen = p.bossesDown.includes('gate');
+    const assets = w.ctx?.assets;
+    if (!this.modelMounted && assets?.ready) {
+      const model = assets.instance('world:hollow-keep-town');
+      if (model) {
+        model.root.name = 'Hollow Keep town and castle | Blender GLB';
+        model.root.position.set(CASTLE.x, walkHeightAt(CASTLE.x, CASTLE.z), CASTLE.z);
+        w.scene.add(model.root); this.fallbackGroup.visible = false; this.modelMounted = true;
+      }
+    }
     if (shouldOpen !== this.open) {
       this.open = shouldOpen;
       if (shouldOpen) for (const c of this.outerCols) { const i = w.colliders.indexOf(c); if (i >= 0) w.colliders.splice(i, 1); }
@@ -156,7 +167,7 @@ export class Castle {
     const y = walkHeightAt(CASTLE.x, CASTLE.z + 90), target = y + (this.open ? -8 : 5.2);
     this.outerDoor.position.y += (target - this.outerDoor.position.y) * Math.min(1, dt * 1.2);
     // Open the inner portcullis when the escaped player reaches the hall approach.
-    // This removes the easy-to-miss interaction step while preserving the story lock.
+    // This keeps the story transition clear while leaving the gate's progression lock intact.
     const gateApproachZ = KEEP.z + KEEP.halfD + 5;
     if (p.dungeonDone && !p.bossesDown.includes('gate') && !p.opened.includes('throne-gate') &&
         Math.hypot(p.pos.x - KEEP.x, p.pos.z - gateApproachZ) < 13) {

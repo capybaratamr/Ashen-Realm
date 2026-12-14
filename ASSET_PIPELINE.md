@@ -14,7 +14,7 @@
     "boss:gate":          { "url": "assets/models/pargillion.glb" },
     "weapon:Ashbrand Sword": "assets/models/ashbrand.glb" } }
 ```
-A plain string is shorthand for `{ "url": ... }`. Keys: `player`, `enemy:<kind>`, `boss:<id>`, `weapon:<name>`, `prop:<name>`.
+A plain string is shorthand for `{ "url": ... }`. Keys: `player`, `enemy:<kind>`, `boss:<id>`, `weapon:<name>`, `prop:<name>`, `world:<region>` for a batched static environment area.
 Optional fields: `scale`, `yaw` (radians), `hand` (weapon offset on the right-hand bone, calibrated per model), `clips` (extra accepted clip names per logical clip).
 
 ## Lifecycle
@@ -24,7 +24,7 @@ cached, de-duplicated while in flight, 15 s timeout, one retry, then `validate()
 Errors go to `assets.errors`, budget overruns to `assets.warnings`; `summary()` feeds the F3 overlay.
 
 ## Validation and budgets (warnings, except unusable files which are rejected)
-Triangles per prefix: player 12k, enemy 8k, boss 25k, weapon 2k, prop 3k. Texture > 1024 px and > 3 materials warn. A file with no meshes is rejected.
+Triangles per prefix: player 12k, enemy 8k, boss 25k, weapon 2k, prop 3k, world 180k. Textures > 1024 px warn; ordinary assets warn above 3 materials. Static `world:` environment bundles may use a larger deliberate material palette. A file with no meshes is rejected.
 
 ## Animation
 `AnimatedModel` wraps an AnimationMixer. Game code uses **logical** names (`idle walk run roll backstep jump fall land attack1-3 heavy charge guard parry riposte hit stagger drink cast die windup strike recover roar`).

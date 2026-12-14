@@ -1,1 +1,8 @@
-{ "version": 2, "models": {} }
+{
+  "version": 2,
+  "models": {
+    "world:hollow-keep-town": {
+      "url": "assets/models/hollow_keep_town.glb"
+    }
+  }
+}

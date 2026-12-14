@@ -227,8 +227,8 @@ export function buildWorld(scene) {
     if (site.elite && !isSafeZone(site.x, site.z, 45)) spawnEnemy(site.elite, site.x + 15, site.z + 9, { elite: true, title: 'Ashbound ' + site.elite, scale: 1.3 });
   }
 
-  // The smith's anvil sits outside his house along the town's south lane.
-  const anvil = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.2, 1), new THREE.MeshStandardMaterial({ color: 0x333840, metalness: .28 })); anvil.position.set(40, heightAt(40, -352) + .6, -352); scene.add(anvil); colliders.push({ x: 40, z: -352, r: 1.2 });
+  // The Blender-built town model supplies the anvil; retain its gameplay collider.
+  colliders.push({ x: 40, z: -352, r: 1.2 });
 
   const world = { colliders, enemies, smith: { x: 40, z: -352 }, sun, hemi, safeZones: BEACONS, landmarks: LANDMARKS, waterLevel: WORLD.sea };
   world.inSafeZone = (x, z, padding = 0) => isSafeZone(x, z, padding);

@@ -11,6 +11,7 @@ Free pipeline idea: a text/image-to-3D generator (open-source options such as Hu
 - Axes and units: Y up, **+Z is forward**, 1 unit = 1 meter. Origin at the **center of the feet** on the ground. Apply all transforms (scale 1, rotation 0) before export.
 - Size: knight about 1.9 m tall; Husk Soldier 1.8 m; other sizes below. Bosses are scaled in code too, so model them at a believable "1x" and tell us the intended multiplier.
 - Triangles: player <= 12,000; enemy <= 8,000; boss <= 25,000; weapon <= 2,000; prop <= 3,000. File size <= 2 MB per character, <= 300 KB per weapon, <= 10 MB total.
+- Static regional environment bundles (`world:<region>`) can contain many architectural pieces and a larger material palette; target <= 180,000 triangles for a region and keep the complete asset set <= 10 MB.
 - Materials: PBR metallic-roughness, at most 3 materials per character. Textures <= 1024x1024 (512x512 for weapons and props). Base color + normal + one packed roughness/metalness map.
 - No lights, cameras, or background/base platform in the file. Mesh must be watertight enough to render from all sides; no flipped normals.
 - Look: dark fantasy, desaturated, weathered metal and cloth. Palette anchors: ash grey, rust brown, deep crimson, dull brass, bone white, with one accent glow per creature (eyes, core, or weapon).
